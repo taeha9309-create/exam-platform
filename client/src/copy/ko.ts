@@ -202,7 +202,7 @@ export const t = {
       terminateConfirmBody: '종료하면 지금까지의 답안으로 응시가 끝나며 되돌릴 수 없습니다.',
       resolvedGone: '이미 처리된 요청입니다. 목록에서 지웠습니다.',
       joinFailed: '대시보드 연결을 완료하지 못했습니다. 화면을 새로고침하거나 다시 로그인해 주세요.',
-      approvalReasonHint: '사유를 확인하고 필요하면 고쳐 쓴 뒤 눌러 주세요.',
+      approvalReasonHint: '사유를 직접 입력하거나 빠른 입력 버튼을 눌러야 승인·거절할 수 있습니다.',
       /** 신호 요약: 관찰된 사실만 적는다 */
       signalSummary: (type: string, durationMs: number | null, meta: Record<string, unknown> | null): string => {
         const blocked = typeof meta?.blocked === 'boolean' ? (meta.blocked ? ' (차단됨)' : ' (기록됨)') : '';
