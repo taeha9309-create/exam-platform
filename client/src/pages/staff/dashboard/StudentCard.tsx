@@ -51,8 +51,8 @@ export function cardStatus(a: AttemptSummary): Status | null {
   if (a.state === 'PENDING_APPROVAL') return 'attention';
   if (a.unackedSeverity === 'ALERT') return 'danger';
   if (a.unackedSeverity === 'WARN') return 'attention';
-  if (!a.connected) return 'attention'; // 연결 끊김(대기·응시 중)은 "주의"로 보인다. 카드 색(data-tone)은 서버 규칙 그대로다.
-  if (a.state === 'WAITING') return 'info';
+  if (a.state === 'WAITING') return 'info'; // 대기실은 첫 하트비트 전에 잠시 끊김으로 보일 수 있어 주의로 올리지 않는다("연결 끊김" 글자는 그대로 보인다)
+  if (!a.connected) return 'attention'; // 응시 중 연결 끊김은 "주의". 카드 색(data-tone)은 서버 규칙 그대로다.
   return a.unackedSeverity === 'INFO' ? 'info' : 'ok';
 }
 

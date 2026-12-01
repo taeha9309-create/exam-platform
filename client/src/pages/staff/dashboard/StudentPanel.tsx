@@ -104,12 +104,12 @@ export function StudentPanel({
       {!data && !error ? <p role="status">{P.loading}</p> : null}
       {data ? (
         <>
-          <h5>{P.timelineTitle}</h5>
-          {data.truncated ? <p>{P.truncated}</p> : null}
+          <h5 className="m-0 mt-2 text-xs font-semibold text-fg-muted">{P.timelineTitle}</h5>
+          {data.truncated ? <p className="m-0 text-fg-muted">{P.truncated}</p> : null}
           {signals.length === 0 ? (
-            <p>{P.noSignals}</p>
+            <p className="m-0 text-fg-muted">{P.noSignals}</p>
           ) : (
-            <ol aria-label={P.timelineTitle}>
+            <ol aria-label={P.timelineTitle} className="m-0 flex list-none flex-col gap-1 p-0">
               {signals.map((s) => (
                 <li key={s.id} data-testid="signal-item">
                   <small>{fmt(s.receivedAt)}</small> {describeSignal(s)}
@@ -117,11 +117,11 @@ export function StudentPanel({
               ))}
             </ol>
           )}
-          <h5>{P.actionsTitle}</h5>
+          <h5 className="m-0 mt-2 text-xs font-semibold text-fg-muted">{P.actionsTitle}</h5>
           {data.actions.length === 0 ? (
-            <p>{P.noActions}</p>
+            <p className="m-0 text-fg-muted">{P.noActions}</p>
           ) : (
-            <ul aria-label={P.actionsTitle}>
+            <ul aria-label={P.actionsTitle} className="m-0 flex list-none flex-col gap-1 p-0">
               {data.actions.map((a) => (
                 <li key={a.id} data-testid="action-item">
                   <small>{fmt(a.createdAt)}</small> {describeAction(a.type)} · {a.staffName ?? P.noStaff}

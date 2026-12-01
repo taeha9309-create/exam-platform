@@ -99,6 +99,7 @@ describe('cardStatus: 서버 상태·신호 수준·잠금·연결 → StatusBad
     ['응시 + WARN', { unackedSeverity: 'WARN' }, 'attention'],
     ['응시 중 연결 끊김', { connected: false }, 'attention'],
     ['대기', { state: 'WAITING' }, 'info'],
+    ['대기 중 연결 끊김(첫 하트비트 전)', { state: 'WAITING', connected: false }, 'info'],
     ['응시 + INFO', { unackedSeverity: 'INFO' }, 'info'],
     ['응시 + 신호 없음', {}, 'ok'],
   ];

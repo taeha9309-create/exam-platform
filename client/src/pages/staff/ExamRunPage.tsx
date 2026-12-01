@@ -134,16 +134,16 @@ export function ExamRunPage() {
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {exam.status === 'DRAFT' ? (
-            <Button disabled={blocked || disabled} aria-describedby={blocked ? 'open-why' : undefined} onClick={onOpen}>
+            <Button size="sm" disabled={blocked || disabled} aria-describedby={blocked ? 'open-why' : undefined} onClick={onOpen}>
               {t.staff.run.open}
             </Button>
           ) : null}
           {inProgress ? (
             <>
-              <Button variant="secondary" disabled={!exam.passcode} onClick={() => setShowPasscode(true)}>
+              <Button variant="secondary" size="sm" disabled={!exam.passcode} onClick={() => setShowPasscode(true)}>
                 {t.staff.run.showPasscode}
               </Button>
-              <Button variant="secondary" disabled={disabled} onClick={() => setConfirm('reissue')}>
+              <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setConfirm('reissue')}>
                 {t.staff.run.reissue}
               </Button>
               <label className="flex items-center gap-1.5">
@@ -152,21 +152,21 @@ export function ExamRunPage() {
             </>
           ) : null}
           {exam.status === 'OPEN' ? (
-            <Button disabled={disabled} onClick={onStart}>
+            <Button size="sm" disabled={disabled} onClick={onStart}>
               {t.staff.run.start}
             </Button>
           ) : null}
           {exam.status === 'RUNNING' ? (
-            <Button variant="destructive" disabled={disabled} onClick={() => setConfirm('end')}>
+            <Button variant="destructive" size="sm" disabled={disabled} onClick={() => setConfirm('end')}>
               {t.staff.run.end}
             </Button>
           ) : null}
           {exam.status === 'ENDED' ? (
             <>
-              <Button asChild variant="secondary">
+              <Button asChild variant="secondary" size="sm">
                 <Link to={`/staff/exams/${exam.id}/results`}>{t.staff.run.resultsLink}</Link>
               </Button>
-              <Button asChild variant="secondary">
+              <Button asChild variant="secondary" size="sm">
                 <Link to={`/staff/exams/${exam.id}/survey`}>{t.staff.run.surveyLink}</Link>
               </Button>
             </>
