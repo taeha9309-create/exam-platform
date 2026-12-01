@@ -1,6 +1,7 @@
-// 학생 상세 패널(S-05, F-15): 학생 정보·상태·남은 시간·신호 타임라인·조치 기록. 서버 문자열은 React 텍스트로만 그린다.
+// 학생 상세 내용(S-05, F-15): 학생 정보·상태·남은 시간·신호 타임라인·조치 기록. 서버 문자열은 React 텍스트로만 그린다.
+// 바깥 틀(제목·닫기·포커스 관리)은 DashboardCards의 우측 Sheet가 맡는다.
 import { VIOLATION_LIMIT, type AttemptSummary, type SignalDto } from '@exam/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '../../../copy/ko';
 import { getTimeline, type TimelineResponse } from '../staffApi';
 import { ErrorAlert, useStaffError } from '../staffUi';
@@ -23,13 +24,17 @@ export function StudentPanel({
   card,
   subscribeSignals,
   clock,
-  onClose,
+  actions,
+  refresh = 0,
 }: {
   card: AttemptSummary;
   /** 서버 시계(스냅샷 serverNow 보정) */
   clock: { now(): number };
   subscribeSignals: (fn: (attemptId: string, signal: SignalDto) => void) => () => void;
-  onClose: () => void;
+  /** 요약과 타임라인 사이에 넣는 조치 영역(조치할 수 있는 상태일 때만 전달된다) */
+  actions?: ReactNode;
+  /** 값이 바뀌면 타임라인을 다시 조회한다([상세]를 다시 눌렀을 때) */
+  refresh?: number;
 }) {
   const attemptId = card.attemptId;
   const toText = useStaffError();
@@ -70,31 +75,26 @@ export function StudentPanel({
     };
     // toText는 렌더마다 바뀔 수 있어 의존성에서 뺀다(오류 문구 변환 용도)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attemptId, tries]);
+  }, [attemptId, tries, refresh]);
 
   const fetched = data ? [...data.signals].sort((a, b) => a.receivedAt - b.receivedAt) : [];
   const seen = new Set(fetched.map((s) => s.id));
   const signals = data ? [...fetched, ...live.filter((s) => !seen.has(s.id))] : [];
 
   return (
-    <aside role="dialog" aria-label={P.title(card.name, card.studentNo)} style={{ border: '2px solid #1565c0', borderRadius: 8, padding: '0.75rem', margin: '1rem 0', background: '#fff' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h4 style={{ margin: 0 }}>{P.title(card.name, card.studentNo)}</h4>
-        <button type="button" onClick={onClose}>
-          {P.close}
-        </button>
-      </div>
-      <dl>
-        <dt>{P.state}</dt>
-        <dd>{stateLabel(card)}</dd>
-        <dt>{P.violations}</dt>
-        <dd>{t.staff.dash.violations(card.violationCount, VIOLATION_LIMIT)}</dd>
-        <dt>{P.remaining}</dt>
-        <dd>
+    <div className="flex flex-col gap-3">
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-fg-muted">{P.state}</dt>
+        <dd className="m-0">{stateLabel(card)}</dd>
+        <dt className="text-fg-muted">{P.violations}</dt>
+        <dd className="m-0">{t.staff.dash.violations(card.violationCount, VIOLATION_LIMIT)}</dd>
+        <dt className="text-fg-muted">{P.remaining}</dt>
+        <dd className="m-0">
           {remainingText(card, now)}
           {card.extraSeconds > 0 ? ` (${P.extraTime(Math.round(card.extraSeconds / 60))})` : ''}
         </dd>
       </dl>
+      {actions}
       <ErrorAlert message={error ? `${P.loadFailed} ${error}` : null} />
       {error ? (
         <button type="button" onClick={() => setTries((n) => n + 1)}>
@@ -132,6 +132,6 @@ export function StudentPanel({
           )}
         </>
       ) : null}
-    </aside>
+    </div>
   );
 }

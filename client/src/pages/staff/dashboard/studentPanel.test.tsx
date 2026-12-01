@@ -298,7 +298,7 @@ describe('패널 남은 시간·구독 해제', () => {
     };
     const { unmount } = render(
       <MemoryRouter>
-        <StudentPanel card={a} subscribeSignals={subscribe} clock={{ now: () => Date.now() }} onClose={() => {}} />
+        <StudentPanel card={a} subscribeSignals={subscribe} clock={{ now: () => Date.now() }} />
       </MemoryRouter>,
     );
     await screen.findByText(t.staff.panel.noSignals);
