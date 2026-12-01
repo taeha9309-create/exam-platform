@@ -15,7 +15,7 @@ import { createRateLimiter } from '../security/rateLimit';
 import { loadDashboardSnapshot } from '../services/dashboard';
 import { parseClientSignal, parseHeartbeat, recordClientSignal, recordHeartbeat } from '../services/signals';
 import { saveAnswer } from '../services/submission';
-import { attemptRoom, attemptStatePayload, setIo, staffRoom, studentsRoom } from './broadcast';
+import { attemptRoom, attemptStatePayload, readyCounts, setIo, staffRoom, studentsRoom } from './broadcast';
 
 /** 연결 거부 사유는 항상 이 고정 문자열이다. 토큰 없음·위조·삭제된 계정·모르는 학생 토큰을 밖에서 구별할 수 없게 한다. */
 const AUTH_ERROR = 'UNAUTHORIZED';
@@ -313,7 +313,10 @@ async function handleAnswerSave(socket: Socket, payload: unknown, ack: unknown, 
  */
 async function syncStudentState(socket: Socket, attemptId: string, examId: string): Promise<void> {
   await socket.join([attemptRoom(attemptId), studentsRoom(examId)]);
-  const attempt = await prisma.attempt.findUnique({ where: { id: attemptId }, include: { exam: true } });
+  // 읽기 시작 전에 시각을 잡는다. 읽는 사이 커밋·방송된 더 새 상태는 이보다 큰 serverNow를 달고 오므로,
+  // 이 스냅샷이 뒤늦게 도착해도 클라이언트가 serverNow 비교로 버린다(이슈 #56). 읽은 뒤에는 await 없이 바로 보낸다.
+  const readAt = Date.now();
+  let attempt = await prisma.attempt.findUnique({ where: { id: attemptId }, include: { exam: true } });
   if (!attempt) {
     socket.disconnect(true);
     return;
@@ -322,22 +325,28 @@ async function syncStudentState(socket: Socket, attemptId: string, examId: strin
   // 학생 화면이 "자동 잠금"과 "감독관 일시정지"를 구별하도록 PAUSED일 때만 마지막 중지 조치를 본다.
   let locked = false;
   if (attempt.state === 'PAUSED') {
-    const lastPause = await prisma.proctorAction.findFirst({
-      where: { attemptId, type: { in: ['PAUSE', 'AUTO_PAUSE'] } },
-      orderBy: { createdAt: 'desc' },
-      select: { type: true },
-    });
-    locked = lastPause?.type === 'AUTO_PAUSE';
+    // 상태와 조치를 같은 시점에 다시 읽어, 앞선 읽기 이후 바뀐 값을 보내지 않는다.
+    const [lastPause, fresh] = await Promise.all([
+      prisma.proctorAction.findFirst({
+        where: { attemptId, type: { in: ['PAUSE', 'AUTO_PAUSE'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { type: true },
+      }),
+      prisma.attempt.findUnique({ where: { id: attemptId }, include: { exam: true } }),
+    ]);
+    if (!fresh) {
+      socket.disconnect(true);
+      return;
+    }
+    attempt = fresh;
+    locked = attempt.state === 'PAUSED' && lastPause?.type === 'AUTO_PAUSE';
     if (!socket.connected) return;
   }
-  socket.emit(EV.ATTEMPT_STATE, attemptStatePayload(attempt, attempt.exam, locked));
+  socket.emit(EV.ATTEMPT_STATE, attemptStatePayload(attempt, attempt.exam, locked, readAt));
   if (attempt.state === 'WAITING') {
-    // broadcast.waitingCount와 같은 조건(준비 완료 = WAITING + 동의 + 환경 점검). 이 소켓에만 보낸다.
-    const [ready, total] = await Promise.all([
-      prisma.attempt.count({ where: { examId: attempt.examId, state: 'WAITING', consentAt: { not: null }, envCheckedAt: { not: null } } }),
-      prisma.rosterEntry.count({ where: { examId: attempt.examId } }),
-    ]);
-    if (socket.connected) socket.emit(EV.WAITING_COUNT, { ready, total });
+    // 방송(broadcast.waitingCount)과 같은 계산(readyCounts). 이 소켓에만 보낸다. 읽은 직후 바로 보낸다.
+    const counts = await readyCounts(attempt.examId);
+    if (socket.connected) socket.emit(EV.WAITING_COUNT, counts);
   }
 }
 
