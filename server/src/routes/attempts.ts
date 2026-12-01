@@ -4,7 +4,7 @@ import { requireStaff } from '../auth/staffAuth';
 import { AppError } from '../errors';
 import { ACTION_TYPES, applyAction, getTimeline, type ActionInput, type ActionType } from '../services/actions';
 import { APPROVAL_TYPES, resolveApproval, type ApprovalType } from '../services/entry';
-import { safeString } from '../validation';
+import { hasHiddenChars, safeString } from '../validation';
 
 const MAX_REASON_LENGTH = 500;
 const INVALID_INPUT = () => new AppError(400, 'INVALID_INPUT', '입력값이 올바르지 않습니다.');
@@ -13,7 +13,9 @@ const uuidParam = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
  * 사유(WARN은 학생 화면에 그대로 표시되는 메시지). 1~500자, 제어 문자(줄바꿈·탭 포함)와 짝 없는 서로게이트 거부, 공백만은 불가.
  * 한 줄 문장만 허용한다(줄바꿈을 허용하면 학생 화면 레이아웃을 흔들 수 있다). 저장은 앞뒤 공백만 제거하고 원문을 그대로 둔다.
  */
-const reasonSchema = safeString({ min: 1, max: MAX_REASON_LENGTH }).refine((s) => s.trim().length > 0);
+const reasonSchema = safeString({ min: 1, max: MAX_REASON_LENGTH })
+  .refine((s) => s.trim().length > 0)
+  .refine((s) => !hasHiddenChars(s)); // 조치·승인 두 경로 공통(보이지 않는 문자로 빈 사유 위장 방지)
 /** payload는 조치별로 엄격하게(알 수 없는 키 거부). minutes는 정수 1~60(소수·문자열·null 거부). */
 const addTimePayload = z.strictObject({ minutes: z.number().int().min(1).max(60) });
 const resumePayload = z.strictObject({ addPausedTime: z.boolean().optional() });

@@ -357,24 +357,37 @@ describe('WARN (f)', () => {
   });
 });
 
+/** 다른 세션이 잠금 때문에 대기 중(wait_event_type='Lock')이 될 때까지 조건을 폴링한다. 최대 10초. */
+async function waitUntilBlockedOnLock(): Promise<void> {
+  for (let i = 0; i < 1000; i++) {
+    const rows = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*)::bigint AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    if (rows[0]!.n > 0n) return;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  throw new Error('잠금 대기 상태가 되지 않았다');
+}
+
 describe('후속 #90', () => {
   it('(1) now를 함수로 주면 시험 행 잠금을 얻은 뒤에 평가된다(동시 조치의 createdAt 순서 = 커밋 순서)', async () => {
     const f = await fixture();
     let calledAt = 0;
     let releasedAt = 0;
     let release!: () => void;
+    let locked!: () => void;
     const gate = new Promise<void>((r) => (release = r));
+    const lockAcquired = new Promise<void>((r) => (locked = r));
     const holder = prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Exam" WHERE "id" = ${f.exam.id} FOR UPDATE`;
+      locked();
       await gate;
       releasedAt = Date.now();
     });
-    await new Promise((r) => setTimeout(r, 100));
+    await lockAcquired; // 이벤트로 동기화: 잠금을 실제로 쥔 뒤에 조치를 시작한다
     const pending = applyAction(f.attempt.id, staffId, { type: 'WARN', reason: '확인' }, () => {
       calledAt = Date.now();
       return new Date();
     });
-    await new Promise((r) => setTimeout(r, 300));
+    await waitUntilBlockedOnLock(); // 조치 쿼리가 DB 잠금 대기 상태가 될 때까지(조건 기반, 고정 대기 아님)
     expect(calledAt).toBe(0); // 아직 잠금 대기 중이므로 시각을 정하지 않았다
     release();
     await holder;
@@ -396,6 +409,21 @@ describe('후속 #90', () => {
   it('(2) 정상 한글·이모지·가족 이모지(ZWJ)·일반 공백은 통과한다', async () => {
     const f = await fixture();
     expect((await act(f.attempt.id, { type: 'WARN', reason: '화면을 봐 주세요 😀 👨‍👩‍👧' })).status).toBe(200);
+  });
+
+  it('#116 승인 처리 경로도 숨은 문자만/섞인 사유는 400이고 상태가 그대로이다. 정상 한글·이모지는 400이 아니다', async () => {
+    const f = await fixture({ state: 'PENDING_APPROVAL' });
+    for (const ch of ['​', 'ㅤ', 'ᅟ', '‮', '']) {
+      for (const type of ['APPROVE_ENTRY', 'REJECT_ENTRY']) {
+        for (const reason of [ch, ` ${ch} `, `정상${ch}사유`]) {
+          const res = await act(f.attempt.id, { type, reason });
+          expect(res.status, JSON.stringify([type, reason])).toBe(400);
+        }
+      }
+    }
+    expect((await row(f.attempt.id)).state).toBe('PENDING_APPROVAL');
+    const ok = await act(f.attempt.id, { type: 'REJECT_ENTRY', reason: '현장 확인 😀 👨‍👩‍👧' });
+    expect(ok.status).not.toBe(400);
   });
 
   it('(3) TERMINATE는 pausedAt을 비운다(PAUSED에서 종료해도)', async () => {
