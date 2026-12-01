@@ -78,7 +78,7 @@ Render 공식 문서 기준으로 정리했습니다. 정확한 내용은 배포
 4. 서비스 설정:
    | 항목 | 값 |
    |---|---|
-   | Build Command | `npm ci && npm run build` |
+   | Build Command | `npm ci --include=dev && npm run build` (아래 설명) |
    | Start Command | `npm run db:deploy -w @exam/server && npm start` |
    | Health Check Path | `/api/health` (생성 화면의 Advanced. 2xx·3xx면 정상이고, 실패하면 배포가 롤아웃되지 않음) |
 5. 앱 서비스 **Environment** 변수:
@@ -91,6 +91,7 @@ Render 공식 문서 기준으로 정리했습니다. 정확한 내용은 배포
 6. 확인: `https://<이름>.onrender.com/api/health` → `{"ok":true}`, `https://<이름>.onrender.com/` → 화면. 처음 접속이 느리면 약 1분 기다립니다.
 
 설명:
+- **Build Command에 `--include=dev`가 필요합니다.** Render는 환경변수 `NODE_ENV=production`을 빌드 단계에도 적용해 `npm ci`가 devDependencies를 설치하지 않고, 그러면 빌드 도구(`vite`)가 없어 `vite: not found`로 빌드가 실패합니다(실제 배포에서 발생). `--include=dev`로 개발 의존성까지 설치한 뒤 빌드합니다(시작 단계에는 영향 없음).
 - **마이그레이션은 Start Command 앞에 붙습니다.** 적용할 마이그레이션이 없으면 바로 끝나므로 서비스가 깨어날 때마다 돌아도 안전합니다. **마이그레이션이 실패하면 서비스가 시작되지 않습니다**(`&&`). 로그에서 원인을 확인하세요.
 - `PORT`(기본 10000)는 Render가 주입하고 서버가 읽습니다. `httpServer.listen(port)`는 호스트를 지정하지 않아 Node 기본값(모든 인터페이스)에 바인딩됩니다(코드로 확인함). Render의 0.0.0.0 바인딩 요구를 충족하는지는 배포 로그의 "서버 시작" 줄과 헬스체크로 확인합니다.
 - Node 버전은 저장소 루트의 `.node-version`(24)으로 지정합니다. Render의 24 지원 여부는 **미확인**이므로 빌드 로그에서 쓰인 버전을 확인하세요(`package.json`의 `engines`는 `>=24`).
@@ -125,13 +126,17 @@ Render 공식 문서 기준으로 정리했습니다. 정확한 내용은 배포
 3. 위 "배포 서버에 데모 데이터 넣기"를 새 DB의 External URL로 다시 실행합니다.
 4. 이전 DB의 채점·설문 결과는 옮기지 않습니다(필요하면 만료 전에 화면에서 따로 보관). 시험 코드는 새로 바뀌므로 제출 안내의 입장 주소를 갱신합니다.
 
+### 배포 기록
+- 서비스 주소: `https://exam-platform-5m96.onrender.com` (Render 무료 Web Service `exam-platform` + 무료 PostgreSQL `exam-platform-db`, 리전 Singapore 동일, main 브랜치 연동).
+- 2026-12-01 공개 주소 확인(Coordinator, 비밀값 없이): `/api/health` 200 `{"ok":true}`(1.5초), `/` 200 HTML, 응답 헤더 `x-content-type-options: nosniff`·`x-frame-options: DENY`·`referrer-policy: no-referrer`, `/socket.io/` 폴링 핸드셰이크 200(웹소켓 업그레이드 제안), 외부 Origin의 소켓 연결·로그인 403, 같은 출처 로그인(틀린 비밀번호) 401(= Origin 검사가 프록시의 Host·프로토콜 아래에서 통과). 나머지 항목은 아래 체크리스트로 사람이 확인한다.
+
 ### 배포 후 검증 체크리스트
 위에서부터 순서대로 확인합니다. 기기는 **내 PC 1대 + 휴대폰(데이터 통신) 또는 다른 PC 1대**를 씁니다. 서비스가 잠들어 있으면 첫 요청이 약 1분 걸립니다.
 
 | 순서 | 확인 | 이상하면 확인할 것 |
 |---|---|---|
 | 1 | `https://<이름>.onrender.com/api/health`가 200, `{"ok":true}` | Logs(시작 로그의 "서버를 시작할 수 없습니다": `JWT_SECRET` 길이·`DATABASE_URL`), 마이그레이션 실패 여부, Health Check Path |
-| 2 | `/` 화면이 뜨고 `/staff/login`을 **새로고침해도** 화면이 나옴 | 빌드 로그(`npm ci && npm run build` 성공 여부), `client/dist` 생성 여부 |
+| 2 | `/` 화면이 뜨고 `/staff/login`을 **새로고침해도** 화면이 나옴 | 빌드 로그(`npm ci --include=dev && npm run build` 성공 여부), `client/dist` 생성 여부 |
 | 3 | 교수자 로그인 성공(`demo@exam.local`). 개발자 도구 Application → Cookies에서 쿠키가 **Secure·HttpOnly** | 403 `FORBIDDEN_ORIGIN`이면 Origin 검사가 프록시의 Host·`X-Forwarded-Proto`와 맞지 않는 것(`NODE_ENV=production`, `https` 접속 여부) |
 | 4 | **소켓 연결**: 교수자 [진행] 화면을 연 채 다른 기기에서 학생 입장 → 입장 현황이 **새로고침 없이** 바뀜 | Network의 `socket.io` 요청 상태(웹소켓 101 또는 폴링 200), 403이면 소켓 Origin 검사 |
 | 5 | **로그인 IP 제한**: 아래 "로그인 IP 제한 확인" | 아래 참고 |
