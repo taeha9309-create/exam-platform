@@ -185,3 +185,6 @@ export type AttemptSummary = {
   pausedAt: number | null;
   lastSignal: { type: SignalType; severity: SignalSeverity; receivedAt: number } | null;
 };
+
+/** 데이터 보관 기간(일). 종료 후 이 기간이 지난 시험의 신호·감독 조치를 삭제한다 (SPEC 4장, F-20) */
+export const RETENTION_DAYS = 90;
