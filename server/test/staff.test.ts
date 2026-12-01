@@ -3,7 +3,7 @@ import request from 'supertest';
 import { compare, hash } from 'bcryptjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
-import { hashPassword, signStaffToken, verifyPassword, verifyStaffToken } from '../src/auth/staffAuth';
+import { hashPassword, signStaffToken, STAFF_JWT_AUDIENCE, verifyPassword, verifyStaffToken } from '../src/auth/staffAuth';
 import { prisma } from '../src/db';
 import { createStaff, CreateStaffError } from '../../scripts/create-staff.js';
 import { makeLoginStaff, staffCookie, TEST_PASSWORD } from './helpers/auth';
@@ -62,7 +62,8 @@ describe('JWT 서명·검증', () => {
     const decoded = jwt.decode(signStaffToken('abc'), { complete: true })!;
     expect(decoded.header.alg).toBe('HS256');
     const p = decoded.payload as jwt.JwtPayload;
-    expect(Object.keys(p).sort()).toEqual(['exp', 'iat', 'sub']);
+    expect(Object.keys(p).sort()).toEqual(['aud', 'exp', 'iat', 'sub']);
+    expect(p.aud).toBe(STAFF_JWT_AUDIENCE);
     expect(p.sub).toBe('abc');
     expect(p.exp! - p.iat!).toBe(12 * 60 * 60);
   });
@@ -81,6 +82,12 @@ describe('JWT 서명·검증', () => {
     expect(verifyStaffToken(jwt.sign({}, SECRET, { algorithm: 'HS256' }))).toBeNull(); // sub 없음
     expect(verifyStaffToken('garbage')).toBeNull();
     expect(verifyStaffToken('')).toBeNull();
+  });
+
+  it('audience가 없거나 다른 토큰은 올바른 서명이어도 null (L-4)', () => {
+    expect(verifyStaffToken(jwt.sign({}, SECRET, { subject: 'abc', algorithm: 'HS256', expiresIn: 60 }))).toBeNull(); // aud 없음
+    expect(verifyStaffToken(jwt.sign({}, SECRET, { subject: 'abc', algorithm: 'HS256', expiresIn: 60, audience: 'other-service' }))).toBeNull();
+    expect(verifyStaffToken(jwt.sign({}, SECRET, { subject: 'abc', algorithm: 'HS256', expiresIn: 60, audience: STAFF_JWT_AUDIENCE }))).toEqual({ staffId: 'abc' });
   });
 
   it('JWT_SECRET이 없으면 기본값으로 동작하지 않고 오류를 낸다', () => {
@@ -237,6 +244,15 @@ describe('GET /api/staff/me', () => {
     expect((await request(app).get('/api/staff/me').set('Authorization', `Bearer ${token}`)).status).toBe(401);
     expect((await request(app).get('/api/staff/me').query({ staff_token: token })).status).toBe(401);
     expect((await request(app).get('/api/staff/me').send({ staff_token: token })).status).toBe(401);
+  });
+
+  it('audience 없는/다른 토큰 쿠키는 401, 정상 로그인 토큰은 통과 (L-4)', async () => {
+    const s = await makeStaff();
+    for (const opts of [{}, { audience: 'other-service' }]) {
+      const t = jwt.sign({}, SECRET, { subject: s.id, algorithm: 'HS256', expiresIn: 60, ...opts });
+      expect((await request(app).get('/api/staff/me').set('Cookie', `staff_token=${t}`)).status).toBe(401);
+    }
+    expect((await request(app).get('/api/staff/me').set('Cookie', `staff_token=${signStaffToken(s.id)}`)).status).toBe(200);
   });
 
   it('쿠키 값이 쓰레기·만료·alg none이면 401', async () => {

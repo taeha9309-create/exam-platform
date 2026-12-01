@@ -225,7 +225,7 @@ export function ExamRunPage() {
 }
 
 function ApprovalItem({ approval, disabled, onResolve }: { approval: PendingApproval; disabled: boolean; onResolve: (a: PendingApproval, approve: boolean, reason: string) => void }) {
-  const [reason, setReason] = useState<string>(t.staff.run.reasonQuick);
+  const [reason, setReason] = useState<string>('');
   const inputId = `reason-${approval.attemptId}`;
   const valid = reason.trim().length > 0;
   return (

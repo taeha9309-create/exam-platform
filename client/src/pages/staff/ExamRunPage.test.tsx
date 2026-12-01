@@ -146,6 +146,18 @@ describe('운영 화면', () => {
     emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
     emitServer('approval:pending', { attemptId: 'att-2', kind: 'DUPLICATE' });
     const late = screen.getByText(t.staff.run.kindLate).closest('li')!;
+    // 처음엔 사유가 비어 있고 사유 없이는 제출할 수 없다(#54)
+    expect((within(late).getByLabelText(t.staff.run.reason) as HTMLInputElement).value).toBe('');
+    expect((within(late).getByRole('button', { name: t.staff.run.approve }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(late).getByRole('button', { name: t.staff.run.reject }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(late).getByRole('button', { name: t.staff.run.approve }));
+    expect(staffApi.resolveApproval).not.toHaveBeenCalled();
+    // 공백만도 불가
+    fireEvent.change(within(late).getByLabelText(t.staff.run.reason), { target: { value: '   ' } });
+    expect((within(late).getByRole('button', { name: t.staff.run.approve }) as HTMLButtonElement).disabled).toBe(true);
+    // 빠른 입력 칩은 클릭해야만 채워진다
+    fireEvent.click(within(late).getByRole('button', { name: t.staff.run.reasonQuick }));
+    expect((within(late).getByLabelText(t.staff.run.reason) as HTMLInputElement).value).toBe(t.staff.run.reasonQuick);
     fireEvent.click(within(late).getByRole('button', { name: t.staff.run.approve }));
     await waitFor(() => expect(staffApi.resolveApproval).toHaveBeenCalledWith('att-1', 'APPROVE_ENTRY', t.staff.run.reasonQuick));
     await waitFor(() => expect(screen.queryByText(t.staff.run.kindLate)).toBeNull());
@@ -178,8 +190,8 @@ describe('운영 화면', () => {
     expect(screen.getByText(t.staff.run.waitingCount(3, 5))).toBeTruthy();
     const li = screen.getByText(t.staff.run.kindLate).closest('li')!;
     expect(within(li).getByText('20240001 홍길동')).toBeTruthy();
-    // 사유 기본값이 입력란에 채워져 보인다
-    expect((within(li).getByLabelText(t.staff.run.reason) as HTMLInputElement).value).toBe(t.staff.run.reasonQuick);
+    // 사유 입력란은 비어 있다(미리 채우지 않는다)
+    expect((within(li).getByLabelText(t.staff.run.reason) as HTMLInputElement).value).toBe('');
   });
 
   it('이미 처리된 승인 요청(409)은 오류를 보이고 목록에서 지운다', async () => {
@@ -187,6 +199,7 @@ describe('운영 화면', () => {
     renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
     await screen.findByRole('button', { name: t.staff.run.end });
     emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
+    fireEvent.change(within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByLabelText(t.staff.run.reason), { target: { value: '현장 확인' } });
     fireEvent.click(within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByRole('button', { name: t.staff.run.approve }));
     await waitFor(() => expect(screen.queryByText(t.staff.run.kindLate)).toBeNull());
     expect((await screen.findByRole('alert')).textContent).toBe(t.staff.dash.resolvedGone);
@@ -198,6 +211,7 @@ describe('운영 화면', () => {
     await screen.findByRole('button', { name: t.staff.run.end });
     emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
     const approve = () => within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByRole('button', { name: t.staff.run.approve });
+    fireEvent.change(within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByLabelText(t.staff.run.reason), { target: { value: '현장 확인' } });
     fireEvent.click(approve());
     expect((await screen.findByRole('alert')).textContent).toBe(t.errors.BUSY);
     expect(screen.getByText(t.staff.run.kindLate)).toBeTruthy();

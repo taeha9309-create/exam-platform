@@ -1,7 +1,8 @@
 import { request } from 'node:http';
+import jwt from 'jsonwebtoken';
 import { EV } from '@exam/shared';
 import { io as connect, type Socket } from 'socket.io-client';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../src/db';
 import { generateToken, hashToken } from '../src/auth/studentSession';
 import { signStaffToken } from '../src/auth/staffAuth';
@@ -139,6 +140,15 @@ describe('학생 소켓 인증', () => {
     const staff = await makeStaff();
     const err = await connectError(open({ auth: { sessionToken: 'nope' }, cookie: staffCookie(staff.id) }));
     expect(err.message).toBe('UNAUTHORIZED');
+  });
+
+  it('audience 없는 교수자 쿠키 토큰은 소켓에서도 거부, 정상 토큰은 통과 (L-4)', async () => {
+    const staff = await makeStaff();
+    const old = jwt.sign({}, process.env.JWT_SECRET!, { subject: staff.id, algorithm: 'HS256', expiresIn: 60 });
+    const err = await connectError(open({ cookie: `staff_token=${old}` }));
+    expect(err.message).toBe('UNAUTHORIZED');
+    const ok = open({ cookie: staffCookie(staff.id) });
+    await once(ok, 'connect');
   });
 
   it('revokeSession은 session:revoked를 보낸 뒤 그 응시의 소켓 연결을 끊는다', async () => {
@@ -414,6 +424,58 @@ describe('재연결 시 현재 상태 동기화', () => {
     expect(got.state).toBe('SUBMITTED');
     expect(JSON.stringify(got)).not.toMatch(/passcode|correct|Hash/i);
     expect(await gotCount).toBe(true);
+  });
+
+  it('동의 또는 환경 점검이 끝나지 않은 응시는 waiting:count의 ready에서 제외된다', async () => {
+    const exam = await makeExam({ status: 'OPEN', passcode: 'A1B2C3' });
+    const a = await makeAttempt(exam.id);
+    const b = await makeAttempt(exam.id);
+    const c = await makeAttempt(exam.id);
+    await prisma.attempt.update({ where: { id: a.attempt.id }, data: { consentAt: new Date() } }); // 환경 점검 없음
+    await prisma.attempt.update({ where: { id: b.attempt.id }, data: { envCheckedAt: new Date() } }); // 동의 없음
+    await prisma.attempt.update({ where: { id: c.attempt.id }, data: ready });
+    const sc = open({ auth: { sessionToken: c.token } });
+    expect(await once<{ ready: number; total: number }>(sc, EV.WAITING_COUNT)).toEqual({ ready: 1, total: 3 });
+    const pushed = once<{ ready: number; total: number }>(sc, EV.WAITING_COUNT);
+    await broadcast.waitingCount(exam.id);
+    expect(await pushed).toEqual({ ready: 1, total: 3 });
+  });
+
+  it('이슈 #56: 스냅샷을 읽는 사이 더 새 상태가 방송돼도, 스냅샷의 serverNow가 더 새 상태보다 앞서 클라이언트가 옛 값을 버릴 수 있다', async () => {
+    const exam = await makeExam({ status: 'OPEN', passcode: 'A1B2C3' });
+    const { attempt, token } = await makeAttempt(exam.id);
+    await prisma.attempt.update({ where: { id: attempt.id }, data: ready });
+    // 이 응시의 첫 조회(연결 직후 스냅샷)만 실제로 읽은 뒤 잠깐 멈추고, 그 사이 시작·방송이 끝나게 한다. 읽은 값은 옛 상태(WAITING)다.
+    const real = prisma.attempt.findUnique.bind(prisma.attempt);
+    let intercepted = false;
+    const spy = vi.spyOn(prisma.attempt, 'findUnique').mockImplementation(((args: { where?: { id?: string }; include?: unknown }) => {
+      const result = real(args as never);
+      if (intercepted || args?.where?.id !== attempt.id || !args.include) return result;
+      intercepted = true;
+      return (async () => {
+        const stale = await result;
+        const started = await startExam(exam.id);
+        const fresh = await real({ where: { id: attempt.id } });
+        await new Promise((r) => setTimeout(r, 30));
+        broadcast.attemptState(fresh!, started);
+        await new Promise((r) => setTimeout(r, 30));
+        return stale;
+      })();
+    }) as never);
+    try {
+      const s = open({ auth: { sessionToken: token } });
+      const seen: { state: string; serverNow: number }[] = [];
+      s.on(EV.ATTEMPT_STATE, (p: { state: string; serverNow: number }) => seen.push(p));
+      await connected(s);
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(intercepted).toBe(true);
+      expect(seen.some((p) => p.state === 'ACTIVE')).toBe(true);
+      // 클라이언트는 serverNow가 가장 큰 것을 최신으로 본다. 그것이 ACTIVE여야 한다.
+      const newest = seen.reduce((a, b) => (b.serverNow >= a.serverNow ? b : a));
+      expect(newest.state).toBe('ACTIVE');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('인증 실패 연결은 상태를 받지 못한다', async () => {
