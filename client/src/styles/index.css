@@ -1,0 +1,11 @@
+/*
+ * Tailwind v4 개별 레이어 import. preflight(리셋)는 일부러 넣지 않는다.
+ * 옛 화면(CSS 모듈)과 새 화면이 공존하는 동안 기본 스타일이 바뀌지 않게 하기 위함이다(계획 4 Task 0).
+ * 전체 리셋이 필요해지면 화면 이전이 끝난 뒤 `@import "tailwindcss/preflight" layer(base);`를 따로 검토한다.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+@import "./tokens.css";
+/* 테스트 파일 속 문자열(p-2 등)이 유틸리티로 생성되지 않게 한다. */
+@source not "../**/*.test.{ts,tsx}";

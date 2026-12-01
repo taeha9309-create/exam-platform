@@ -1,0 +1,31 @@
+/* 디자인 토큰(설계 5절). `static`: 쓰지 않는 토큰도 CSS 변수로 항상 내보낸다. */
+@theme static {
+  /* 중립 팔레트 */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8f9fa;
+  --color-border: #e5e7eb;
+  --color-fg: #111827;
+  --color-fg-muted: #6b7280;
+
+  /* 강조(브랜드) 1색 */
+  --color-accent: #2563eb;
+
+  /* 상태색 5종: 항상 아이콘/형태 + 글자 + 색으로 쓴다 */
+  --color-ok: #15803d;
+  --color-attention: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #1d4ed8;
+  --color-neutral: #4b5563;
+
+  /* 타이포: 시스템 한글 글꼴 우선(외부 글꼴 로딩 없음) */
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-sm: 0.875rem; /* 14px: 감독 화면 기본 */
+  --text-base: 1rem; /* 16px: 학생 문항 */
+
+  /* 반경 */
+  --radius-card: 8px;
+  --radius-button: 6px;
+
+  /* 간격: 4px 기반 */
+  --spacing: 4px;
+}
