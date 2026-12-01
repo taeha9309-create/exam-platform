@@ -398,6 +398,21 @@ describe('후속 #90', () => {
     expect((await act(f.attempt.id, { type: 'WARN', reason: '화면을 봐 주세요 😀 👨‍👩‍👧' })).status).toBe(200);
   });
 
+  it('#116 승인 처리 경로도 숨은 문자만/섞인 사유는 400이고 상태가 그대로이다. 정상 한글·이모지는 400이 아니다', async () => {
+    const f = await fixture({ state: 'PENDING_APPROVAL' });
+    for (const ch of ['​', 'ㅤ', 'ᅟ', '‮', '']) {
+      for (const type of ['APPROVE_ENTRY', 'REJECT_ENTRY']) {
+        for (const reason of [ch, ` ${ch} `, `정상${ch}사유`]) {
+          const res = await act(f.attempt.id, { type, reason });
+          expect(res.status, JSON.stringify([type, reason])).toBe(400);
+        }
+      }
+    }
+    expect((await row(f.attempt.id)).state).toBe('PENDING_APPROVAL');
+    const ok = await act(f.attempt.id, { type: 'REJECT_ENTRY', reason: '현장 확인 😀 👨‍👩‍👧' });
+    expect(ok.status).not.toBe(400);
+  });
+
   it('(3) TERMINATE는 pausedAt을 비운다(PAUSED에서 종료해도)', async () => {
     const f = await fixture({ state: 'PAUSED', pausedAt: new Date() });
     expect((await act(f.attempt.id, { type: 'TERMINATE', reason: '시험 중단' })).status).toBe(200);
