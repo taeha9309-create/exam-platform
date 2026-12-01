@@ -19,6 +19,18 @@ export function hasLoneSurrogate(s: string): boolean {
   return LONE_SURROGATE.test(s);
 }
 
+/**
+ * 보이지 않거나 표시를 바꾸는 문자: ZWSP(U+200B), LRM·RLM(U+200E·200F), 방향 제어(U+202A~202E, U+2066~2069), 줄·문단 구분(U+2028·2029),
+ * 한글 채움(U+115F·1160·3164), C1 제어(U+0080~009F, NEL=U+0085 포함). 빈 사유로 위장하거나 한 줄 필드에 줄바꿈을 끼우는 데 쓰인다.
+ * 이모지 결합용 ZWJ(U+200D)·변이 선택자는 정상 입력에 쓰이므로 넣지 않는다.
+ * 전체 입력에 적용하면 이름·제목에 영향이 있을 수 있어 safeString에는 넣지 않고, 사유(조치 reason)에서만 쓴다.
+ */
+const HIDDEN = /[\u0080-\u009f\u115f\u1160\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\u3164]/;
+
+export function hasHiddenChars(s: string): boolean {
+  return HIDDEN.test(s);
+}
+
 export interface SafeStringOptions {
   min: number;
   max: number;

@@ -357,6 +357,56 @@ describe('WARN (f)', () => {
   });
 });
 
+describe('후속 #90', () => {
+  it('(1) now를 함수로 주면 시험 행 잠금을 얻은 뒤에 평가된다(동시 조치의 createdAt 순서 = 커밋 순서)', async () => {
+    const f = await fixture();
+    let calledAt = 0;
+    let releasedAt = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const holder = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Exam" WHERE "id" = ${f.exam.id} FOR UPDATE`;
+      await gate;
+      releasedAt = Date.now();
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    const pending = applyAction(f.attempt.id, staffId, { type: 'WARN', reason: '확인' }, () => {
+      calledAt = Date.now();
+      return new Date();
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(calledAt).toBe(0); // 아직 잠금 대기 중이므로 시각을 정하지 않았다
+    release();
+    await holder;
+    await pending;
+    expect(calledAt).toBeGreaterThanOrEqual(releasedAt);
+  });
+
+  it('(2) 빈 사유 위장 문자(ZWSP·LRM·RLM·RLO·한글 채움·NEL·C1·U+2028/2029)가 든 사유는 400이고 기록이 없다', async () => {
+    const f = await fixture();
+    for (const ch of ['\u200b', '\u200e', '\u200f', '\u202e', '\u3164', '\u115f', '\u1160', '\u0085', '\u0090', '\u2028', '\u2029']) {
+      for (const reason of [ch, ` ${ch} `, `정상${ch}사유`]) {
+        const res = await act(f.attempt.id, { type: 'WARN', reason });
+        expect(res.status, JSON.stringify(reason)).toBe(400);
+      }
+    }
+    expect(await prisma.proctorAction.count()).toBe(0);
+  });
+
+  it('(2) 정상 한글·이모지·가족 이모지(ZWJ)·일반 공백은 통과한다', async () => {
+    const f = await fixture();
+    expect((await act(f.attempt.id, { type: 'WARN', reason: '화면을 봐 주세요 😀 👨‍👩‍👧' })).status).toBe(200);
+  });
+
+  it('(3) TERMINATE는 pausedAt을 비운다(PAUSED에서 종료해도)', async () => {
+    const f = await fixture({ state: 'PAUSED', pausedAt: new Date() });
+    expect((await act(f.attempt.id, { type: 'TERMINATE', reason: '시험 중단' })).status).toBe(200);
+    const r = await row(f.attempt.id);
+    expect(r.state).toBe('TERMINATED');
+    expect(r.pausedAt).toBeNull();
+  });
+});
+
 describe('TERMINATE (g)', () => {
   it('ACTIVE에서 TERMINATED가 되고 객관식 답안이 제출과 같은 규칙으로 채점된다', async () => {
     const f = await fixture();

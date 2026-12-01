@@ -7,6 +7,7 @@ import { attemptDeadline, broadcast } from '../realtime/broadcast';
 import { loadAttemptSummaries } from './dashboard';
 import { lockExam, notify, runExamTx } from './examLifecycle';
 import { gradeMcqAnswers } from './submission';
+import { hasHiddenChars } from '../validation';
 
 /**
  * 감독관 조치(F-16)와 학생 타임라인(F-15) 서비스.
@@ -71,15 +72,19 @@ async function record(tx: Tx, attemptId: string, staffId: string, type: ProctorA
  * 감독관 조치 하나를 실행한다. 허용되지 않는 상태 조합·한도 초과는 아무것도 기록·변경하지 않고 409.
  * staffId는 호출자(라우트)가 인증된 계정에서 넘긴다. 사유 검증은 라우트가 한다(여기서는 이미 검증된 값으로 본다).
  */
-export async function applyAction(attemptId: string, staffId: string, input: ActionInput, now: Date = new Date()): Promise<AttemptSummary> {
+export async function applyAction(attemptId: string, staffId: string, input: ActionInput, nowArg: Date | (() => Date) = () => new Date()): Promise<AttemptSummary> {
   const found = await prisma.attempt.findUnique({ where: { id: attemptId }, select: { examId: true } });
   if (!found) throw NOT_FOUND();
   const reason = input.reason ?? '';
+  // 보이지 않는 문자로 빈 사유를 위장하거나 줄 구분 문자를 끼우는 입력은 거부(라우트 검증의 안전망. 이 값은 학생에게 경고 메시지로도 간다).
+  if (hasHiddenChars(reason)) throw new AppError(400, 'INVALID_INPUT', '입력값이 올바르지 않습니다.');
 
   const out = await runExamTx(async (tx) => {
     await lockExam(tx, found.examId);
     const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Attempt" WHERE "id" = ${attemptId} FOR UPDATE`;
     if (!locked[0]) throw NOT_FOUND();
+    // 시각은 잠금을 얻은 뒤에 정한다: 잠금 전에 정하면 늦게 잠근 조치가 더 이른 createdAt을 가져 타임라인·locked 판정 순서가 커밋 순서와 뒤집힌다.
+    const now = typeof nowArg === 'function' ? nowArg() : nowArg;
     // 잠근 뒤에 다시 읽는다. 잠금을 기다리는 동안 다른 조치·제출로 상태가 바뀌었을 수 있다.
     const attempt = await tx.attempt.findUniqueOrThrow({ where: { id: attemptId }, include: { exam: true, rosterEntry: true } });
     const exam = attempt.exam;
@@ -135,7 +140,7 @@ export async function applyAction(attemptId: string, staffId: string, input: Act
       }
 
       case 'TERMINATE':
-        data = { state: transition(attempt.state, 'TERMINATE'), submittedAt: now };
+        data = { state: transition(attempt.state, 'TERMINATE'), submittedAt: now, pausedAt: null };
         stateChanged = true;
         // 제출과 같은 규칙으로 객관식을 채점한다(서술형은 교수자가 채점).
         await gradeMcqAnswers(tx, attemptId);

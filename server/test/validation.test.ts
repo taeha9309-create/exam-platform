@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasControlChars, hasLoneSurrogate, safeString } from '../src/validation';
+import { hasControlChars, hasHiddenChars, hasLoneSurrogate, safeString } from '../src/validation';
 
 const NUL = String.fromCharCode(0);
 
@@ -60,5 +60,11 @@ describe('판별 함수', () => {
   it('hasLoneSurrogate', () => {
     expect(hasLoneSurrogate('\ud800')).toBe(true);
     expect(hasLoneSurrogate('😀')).toBe(false);
+  });
+  it('hasHiddenChars: 보이지 않는 문자·방향 제어·줄 구분 문자·C1을 잡고 정상 문자는 통과시킨다', () => {
+    for (const c of [0x200b, 0x200e, 0x200f, 0x202e, 0x3164, 0x115f, 0x1160, 0x85, 0x9f, 0x2028, 0x2029]) {
+      expect(hasHiddenChars(`a${String.fromCharCode(c)}b`), c.toString(16)).toBe(true);
+    }
+    expect(hasHiddenChars('한글 😀 👨‍👩‍👧 abc')).toBe(false);
   });
 });
