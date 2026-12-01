@@ -1,4 +1,5 @@
 import { request } from 'node:http';
+import jwt from 'jsonwebtoken';
 import { EV } from '@exam/shared';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,6 +140,15 @@ describe('학생 소켓 인증', () => {
     const staff = await makeStaff();
     const err = await connectError(open({ auth: { sessionToken: 'nope' }, cookie: staffCookie(staff.id) }));
     expect(err.message).toBe('UNAUTHORIZED');
+  });
+
+  it('audience 없는 교수자 쿠키 토큰은 소켓에서도 거부, 정상 토큰은 통과 (L-4)', async () => {
+    const staff = await makeStaff();
+    const old = jwt.sign({}, process.env.JWT_SECRET!, { subject: staff.id, algorithm: 'HS256', expiresIn: 60 });
+    const err = await connectError(open({ cookie: `staff_token=${old}` }));
+    expect(err.message).toBe('UNAUTHORIZED');
+    const ok = open({ cookie: staffCookie(staff.id) });
+    await once(ok, 'connect');
   });
 
   it('revokeSession은 session:revoked를 보낸 뒤 그 응시의 소켓 연결을 끊는다', async () => {
