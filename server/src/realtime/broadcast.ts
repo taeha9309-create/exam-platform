@@ -29,16 +29,30 @@ export function attemptDeadline(attempt: Pick<Attempt, 'extraSeconds'>, exam: Pi
 /**
  * 학생에게 보내는 응시 상태. locked는 선택 필드다: 값을 아는 호출자만 넣고(자동 잠금이면 true), 모르면 생략한다.
  * 생략하면 기존 클라이언트 동작과 같다(필드가 없던 때와 동일).
+ * serverNow는 "이 상태가 DB에서 읽힌(또는 확정된) 시각"이다. 재연결 스냅샷은 읽기 시작 전에 시각을 잡아 넘긴다:
+ * 그래야 읽는 사이 커밋·방송된 더 새로운 상태보다 항상 작은 값을 갖고, 클라이언트(serverNow 비교)가 옛 스냅샷을 버린다(이슈 #56).
  */
-export function attemptStatePayload(attempt: Attempt, exam: Pick<Exam, 'endsAt'>, locked?: boolean) {
+export function attemptStatePayload(attempt: Attempt, exam: Pick<Exam, 'endsAt'>, locked?: boolean, serverNow: number = Date.now()) {
   return {
     ...(locked === undefined ? {} : { locked }),
     state: attempt.state,
     deadline: attemptDeadline(attempt, exam),
-    serverNow: Date.now(),
+    serverNow,
     extraSeconds: attempt.extraSeconds,
     violationCount: attempt.violationCount,
   };
+}
+
+/**
+ * 대기실 인원 계산의 유일한 정의(SPEC F-10): ready = WAITING이고 동의+환경 점검을 마친 응시 수, total = 명단 인원.
+ * 방송(waitingCount)과 재연결 직후 개별 전송(socket.ts)이 함께 쓴다.
+ */
+export async function readyCounts(examId: string): Promise<{ ready: number; total: number }> {
+  const [ready, total] = await Promise.all([
+    prisma.attempt.count({ where: { examId, state: 'WAITING', consentAt: { not: null }, envCheckedAt: { not: null } } }),
+    prisma.rosterEntry.count({ where: { examId } }),
+  ]);
+  return { ready, total };
 }
 
 export const broadcast = {
@@ -54,11 +68,8 @@ export const broadcast = {
 
   /** 대기실 인원: ready = 준비 완료(WAITING이고 동의+환경 점검 완료) 응시 수(SPEC F-10), total = 명단 인원. 학생 방과 교수자 방 모두에 보낸다. */
   async waitingCount(examId: string): Promise<void> {
-    const [ready, total] = await Promise.all([
-      prisma.attempt.count({ where: { examId, state: 'WAITING', consentAt: { not: null }, envCheckedAt: { not: null } } }),
-      prisma.rosterEntry.count({ where: { examId } }),
-    ]);
-    getIo().to(studentsRoom(examId)).to(staffRoom(examId)).emit(EV.WAITING_COUNT, { ready, total });
+    const counts = await readyCounts(examId);
+    getIo().to(studentsRoom(examId)).to(staffRoom(examId)).emit(EV.WAITING_COUNT, counts);
   },
 
   examStarted(exam: Exam): void {
