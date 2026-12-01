@@ -374,6 +374,27 @@ describe('POST /api/student/confirm', () => {
     expect(a.type).toBe('REJECT_SESSION');
   });
 
+  it('shuffle=false 시험은 두 학생 모두 문항 position 순·보기 원래 순서를 받는다', async () => {
+    const exam = await openExam({ shuffle: false });
+    // 섞이면 우연히 같을 확률이 무시할 수준이 되도록 문항·보기를 늘린다
+    for (let i = 2; i < 10; i++) {
+      await prisma.question.create({
+        data: { examId: exam.id, position: i, type: 'MCQ', prompt: `객관식${i}`, points: 1, choices: [{ id: `x${i}a`, text: 'a' }, { id: `x${i}b`, text: 'b' }, { id: `x${i}c`, text: 'c' }, { id: `x${i}d`, text: 'd' }, { id: `x${i}e`, text: 'e' }], correctChoiceId: `x${i}a` },
+      });
+    }
+    const qs = await prisma.question.findMany({ where: { examId: exam.id }, orderBy: { position: 'asc' } });
+    for (const studentNo of ['20260001', '20260002']) {
+      const res = await confirm(body(exam, { studentNo }));
+      expect(res.status).toBe(200);
+      const row = await prisma.attempt.findUniqueOrThrow({ where: { id: res.body.attempt.id } });
+      expect(row.questionOrder).toEqual(qs.map((q) => q.id));
+      const orders = row.choiceOrders as Record<string, string[]>;
+      for (const q of qs.filter((x) => x.type === 'MCQ')) {
+        expect(orders[q.id]).toEqual((q.choices as { id: string }[]).map((c) => c.id));
+      }
+    }
+  });
+
   it('RUNNING 중 신규 입장은 PENDING_APPROVAL(isLate), APPROVE_ENTRY 후 WAITING', async () => {
     const exam = await runningExam();
     const res = await confirm(body(exam));

@@ -93,6 +93,13 @@ afterEach(() => {
 });
 
 describe('감독 대시보드', () => {
+  it('동의 거부한 학생 카드에만 "동의 거부"가 표시된다', () => {
+    renderDash([summary(1, { consentDeclined: true }), summary(2)]);
+    expect(t.staff.dash.consentDeclined).toBe('동의 거부');
+    expect(within(cardOf('학생01')).getByText('동의 거부')).toBeTruthy();
+    expect(within(cardOf('학생02')).queryByText('동의 거부')).toBeNull();
+  });
+
   it('(a) 스냅샷의 20명이 이름·학번·상태와 함께 카드로 보이고 미입장도 표시된다', () => {
     const list = Array.from({ length: 20 }, (_, i) => summary(i + 1));
     list[4] = summary(5, { attemptId: null, state: null, connected: false });
