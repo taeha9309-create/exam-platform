@@ -1,6 +1,6 @@
 # 계획 4: UI/UX 리디자인 Implementation Plan (초안)
 
-> **상태: 초안 — 사용자 승인 전에는 실행하지 않는다.** For agentic workers: 승인 뒤 superpowers:subagent-driven-development로 작업 단위(Task)별 실행. 하네스 규칙(이슈=작업 지시서, Operator→Reviewer→CI→사용자 병합)은 기존과 같다.
+> **상태: 승인됨(2026-12-02, "권장대로": B 하이브리드, 범위 P0+P1, 일정 (나)).** Task 6(P2)은 여력이 있을 때만 하고, **UI PR은 Render 자동 배포를 끈 상태에서 병합**한다(설계서 9절). For agentic workers: 승인 뒤 superpowers:subagent-driven-development로 작업 단위(Task)별 실행. 하네스 규칙(이슈=작업 지시서, Operator→Reviewer→CI→사용자 병합)은 기존과 같다.
 
 **Goal:** 기능·로직 변경 없이 화면 표현 계층을 새 디자인 토큰·공용 컴포넌트로 교체한다.
 
@@ -65,7 +65,7 @@ Stepper 도입, 동의 화면 구조 정리(접이식 + 하단 고정 [동의]),
 ### Task 5: 시험 목록·편집·진행 헤더(S-02/S-03) — P1
 목록 우선·[새 시험] Dialog, 편집 오류를 칸 옆에 표시, 진행 헤더 정리. `ExamListPage.test.tsx`·`ExamEditPage.test.tsx` 갱신.
 
-### Task 6: 로그인·결과·설문·안내(S-01/S-06/S-07/P-08/P-09) — P2
+### Task 6: 로그인·결과·설문·안내(S-01/S-06/S-07/P-08/P-09) — P2 (선택, 여력이 있을 때)
 토큰·컴포넌트 적용. 점수 저장 알림 가시성, 서술형 입력 위치 개선.
 
 ### Task 7: 회귀·접근성·정리
