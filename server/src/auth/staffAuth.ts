@@ -5,6 +5,8 @@ import { prisma } from '../db';
 import { AppError } from '../errors';
 
 export const STAFF_COOKIE = 'staff_token';
+/** 교수자 JWT의 audience(L-4). 다른 용도로 같은 비밀키로 서명된 토큰을 거부한다. 학생 세션은 JWT가 아니다. */
+export const STAFF_JWT_AUDIENCE = 'exam-platform-staff';
 const TOKEN_TTL_SECONDS = 12 * 60 * 60; // 12시간(ADR-004)
 const BCRYPT_COST = 10;
 const MIN_PROD_SECRET_LENGTH = 32;
@@ -41,16 +43,16 @@ export function getJwtSecret(): string {
   return secret;
 }
 
-/** 알고리즘을 HS256으로 고정하고, 페이로드에는 subject(staffId)만 넣는다. */
+/** 알고리즘을 HS256으로 고정하고, 페이로드에는 subject(staffId)와 audience만 넣는다. */
 export function signStaffToken(staffId: string): string {
-  return jwt.sign({}, getJwtSecret(), { algorithm: 'HS256', expiresIn: TOKEN_TTL_SECONDS, subject: staffId });
+  return jwt.sign({}, getJwtSecret(), { algorithm: 'HS256', expiresIn: TOKEN_TTL_SECONDS, subject: staffId, audience: STAFF_JWT_AUDIENCE });
 }
 
 /** 위조·변조·만료·다른 키·다른 알고리즘(alg none 포함)은 모두 null. 비밀키 설정 오류만 예외로 던진다. */
 export function verifyStaffToken(token: string): { staffId: string } | null {
   const secret = getJwtSecret();
   try {
-    const payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    const payload = jwt.verify(token, secret, { algorithms: ['HS256'], audience: STAFF_JWT_AUDIENCE });
     if (typeof payload === 'string' || typeof payload.sub !== 'string' || payload.sub === '') return null;
     return { staffId: payload.sub };
   } catch {

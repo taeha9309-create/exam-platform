@@ -1,12 +1,14 @@
 /**
  * 교수자 계정 생성 스크립트(회원가입 화면이 없으므로 운영자가 직접 만든다 — F-01).
- * 사용: npm run create-staff -- --email a@b.c --name 김교수 --password ********
+ * 사용: npm run create-staff -- --email a@b.c --name 김교수   (비밀번호는 화면에 보이지 않는 입력창에서)
+ * 비밀번호 출처 우선순위: --password(셸 기록에 남아 권장하지 않음) > 환경변수 STAFF_PASSWORD > 대화형 입력(TTY)
  */
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { hashPassword } from '../server/src/auth/staffAuth';
 import { prisma } from '../server/src/db';
+import { promptHidden, resolvePassword } from './create-staff-input';
 
 export class CreateStaffError extends Error {}
 
@@ -49,21 +51,41 @@ export async function createStaff(input: CreateStaffInput): Promise<{ id: string
   }
 }
 
+const USAGE = '사용법: npm run create-staff -- --email a@b.c --name 김교수  (비밀번호는 입력창 또는 STAFF_PASSWORD 환경변수)';
+
 async function main(): Promise<number> {
   let values: { email?: string; name?: string; password?: string };
   try {
     ({ values } = parseArgs({ options: { email: { type: 'string' }, name: { type: 'string' }, password: { type: 'string' } }, strict: true }));
   } catch {
-    console.error('사용법: npm run create-staff -- --email a@b.c --name 김교수 --password ********');
+    console.error(USAGE);
     return 1;
   }
-  if (!values.email || !values.name || !values.password) {
-    console.error('--email, --name, --password를 모두 지정해야 합니다.');
-    console.error('사용법: npm run create-staff -- --email a@b.c --name 김교수 --password ********');
+  if (!values.email || !values.name) {
+    console.error('--email, --name을 지정해야 합니다.');
+    console.error(USAGE);
+    return 1;
+  }
+  let pw: { password: string | null; warning?: string };
+  try {
+    pw = await resolvePassword({
+      cliPassword: values.password,
+      env: process.env,
+      isTTY: Boolean(process.stdin.isTTY),
+      prompt: () => promptHidden('비밀번호(입력은 화면에 보이지 않습니다): '),
+    });
+  } catch (e) {
+    console.error(`계정을 만들지 못했습니다: ${e instanceof Error ? e.message : '비밀번호 입력 실패'}`);
+    return 1;
+  }
+  if (pw.warning) console.error(pw.warning);
+  if (pw.password === null) {
+    console.error('비밀번호를 받을 수 없습니다. STAFF_PASSWORD 환경변수를 지정하거나 터미널에서 실행하세요.');
+    console.error(USAGE);
     return 1;
   }
   try {
-    const s = await createStaff({ email: values.email, name: values.name, password: values.password });
+    const s = await createStaff({ email: values.email, name: values.name, password: pw.password });
     console.log(`교수자 계정을 만들었습니다: ${s.name} <${s.email}>`); // 비밀번호는 출력하지 않는다
     return 0;
   } catch (e) {
