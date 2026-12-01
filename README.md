@@ -128,7 +128,8 @@ Render 공식 문서 기준으로 정리했습니다. 정확한 내용은 배포
 
 ### 배포 기록
 - 서비스 주소: `https://exam-platform-5m96.onrender.com` (Render 무료 Web Service `exam-platform` + 무료 PostgreSQL `exam-platform-db`, 리전 Singapore 동일, main 브랜치 연동).
-- 2026-12-01 공개 주소 확인(Coordinator, 비밀값 없이): `/api/health` 200 `{"ok":true}`(1.5초), `/` 200 HTML, 응답 헤더 `x-content-type-options: nosniff`·`x-frame-options: DENY`·`referrer-policy: no-referrer`, `/socket.io/` 폴링 핸드셰이크 200(웹소켓 업그레이드 제안), 외부 Origin의 소켓 연결·로그인 403, 같은 출처 로그인(틀린 비밀번호) 401(= Origin 검사가 프록시의 Host·프로토콜 아래에서 통과). 나머지 항목은 아래 체크리스트로 사람이 확인한다.
+- 2026-12-01 공개 주소 확인(Coordinator, 비밀값 없이): `/api/health` 200 `{"ok":true}`(1.5초), `/` 200 HTML, 응답 헤더 `x-content-type-options: nosniff`·`x-frame-options: DENY`·`referrer-policy: no-referrer`, `/socket.io/` 폴링 핸드셰이크 200(웹소켓 업그레이드 제안), 외부 Origin의 소켓 연결·로그인 403, 같은 출처 로그인(틀린 비밀번호) 401(= Origin 검사가 프록시의 Host·프로토콜 아래에서 통과). 
+- 2026-12-01 점검용 임시 시험으로 한 흐름 점검(Coordinator, 데모 교수자 계정으로 API·소켓 클라이언트 실행, 시험은 점검 후 삭제): 교수자 로그인 200·쿠키 `Secure`·`HttpOnly`·`SameSite`, 교수자 소켓 연결·`dashboard:join` 성공, 학생 입장 → `attempt:updated`, 동의·환경 점검 → `waiting:count {ready:1,total:2}`(환경 점검 후 약 0.3초), 시험 시작·학생 문항 조회(3문항)·제출의 상태 변화가 교수자 소켓에 실시간 도착. 즉 체크리스트 3·4번(쿠키, 소켓)은 확인됨. 입장 현황의 "준비 완료"는 **동의·환경 점검을 마친 뒤** 올라간다(입장만 한 단계에서는 바뀌지 않음). 나머지 항목(로그인 IP 제한 위조 시험 등)은 아래 체크리스트로 사람이 확인한다.
 
 ### 배포 후 검증 체크리스트
 위에서부터 순서대로 확인합니다. 기기는 **내 PC 1대 + 휴대폰(데이터 통신) 또는 다른 PC 1대**를 씁니다. 서비스가 잠들어 있으면 첫 요청이 약 1분 걸립니다.

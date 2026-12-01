@@ -189,8 +189,8 @@
 (체크리스트 전체는 README "배포 후 검증 체크리스트". 여기에는 학습 가치가 있는 항목만 남긴다. 결과는 확인한 뒤 기입한다.)
 - [ ] 실제 요청에서 `req.ip`가 클라이언트 IP인지(5회 틀린 로그인이 그 PC만 막고 휴대폰 데이터는 막지 않는지) — `trust proxy` 홉 수 가정 검증. 결과: (배포 후 기입)
 - [ ] 같은 PC에서 `X-Forwarded-For`를 위조해 로그인을 6회 시도해도 429가 나는지(한도 우회 여부). 결과: (배포 후 기입)
-- [~] 같은 출처 로그인이 Render 프록시의 `Host`·`X-Forwarded-Proto` 아래에서 Origin 검사를 통과하는지, 쿠키가 Secure로 설정되는지. 결과: 같은 출처(`Origin: https://exam-platform-5m96.onrender.com`) 틀린 비밀번호 요청은 401, 외부 Origin은 403 → Origin 검사는 프록시 뒤에서 정상(2026-12-01, curl). 쿠키 Secure는 성공 로그인 때만 확인 가능 → (사람이 확인)
-- [~] 웹소켓이 Render 프록시를 통과하는지, 소켓 Origin 검사가 production에서 같은 출처 연결을 허용하는지(입장 현황 실시간 갱신), 잠든 뒤 새 웹소켓 연결이 깨우는지. 결과: `/socket.io/` 폴링 핸드셰이크 200(sid 발급, `upgrades:["websocket"]`), 외부 Origin은 403(2026-12-01, curl). 실제 웹소켓 업그레이드와 실시간 갱신은 브라우저에서 확인 필요 → (사람이 확인)
+- [~] 같은 출처 로그인이 Render 프록시의 `Host`·`X-Forwarded-Proto` 아래에서 Origin 검사를 통과하는지, 쿠키가 Secure로 설정되는지. 결과: 같은 출처(`Origin: https://exam-platform-5m96.onrender.com`) 틀린 비밀번호 요청은 401, 외부 Origin은 403 → Origin 검사는 프록시 뒤에서 정상(2026-12-01, curl). 성공 로그인 응답의 쿠키는 `Secure`·`HttpOnly`·`SameSite` 속성 확인(2026-12-01, 값은 출력하지 않음).
+- [~] 웹소켓이 Render 프록시를 통과하는지, 소켓 Origin 검사가 production에서 같은 출처 연결을 허용하는지(입장 현황 실시간 갱신), 잠든 뒤 새 웹소켓 연결이 깨우는지. 결과: `/socket.io/` 폴링 핸드셰이크 200(sid 발급, `upgrades:["websocket"]`), 외부 Origin은 403(2026-12-01, curl). 웹소켓 직접 연결에서 서버가 인증 거절(`UNAUTHORIZED`)을 응답해 프록시 통과 확인, 교수자 소켓으로 `attempt:updated`·`waiting:count` 등 상태 변화가 환경 점검 후 약 0.3초 안에 도착(점검용 시험, 2026-12-01). 브라우저 화면에서의 확인은 사용자 몫.
 - [~] Start Command의 마이그레이션이 배포 로그에서 서버 시작 전에 실행되는지, 깨어날 때마다 돌아도 문제없는지. 결과: 사용자 보고 — 마이그레이션 성공, 서버 정상 실행(`/api/health` 200). 로그 원문은 미확인.
 - [~] 첫 접속 지연 시간과 `.node-version` 24 빌드 여부(수치는 배포 후 기입). 결과: 배포 성공. **첫 빌드에서 `vite: not found` 발생** — `NODE_ENV=production`이 빌드 단계의 `npm ci`에도 적용되어 devDependencies가 설치되지 않음 → Build Command를 `npm ci --include=dev && npm run build`로 변경해 해결. 이 시점 응답 시간은 `/api/health` 1.5초·`/` 0.16초(깨어 있는 상태). 잠든 뒤 첫 접속 지연은 미측정.
 
