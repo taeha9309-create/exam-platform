@@ -98,7 +98,7 @@ const postSubmit = (token: string) => request(server.url).post('/api/student/sub
 
 describe('GET /api/student/exam', () => {
   it('ACTIVE가 아닌 응시는 403 NOT_ACTIVE', async () => {
-    for (const state of ['WAITING', 'PAUSED', 'SUBMITTED', 'TERMINATED'] as const) {
+    for (const state of ['WAITING', 'PENDING_APPROVAL', 'PAUSED', 'SUBMITTED', 'TERMINATED'] as const) {
       const f = await fixture();
       const { token } = await attemptFor(f, { state, studentNo: undefined });
       const res = await getExam(token);

@@ -182,7 +182,7 @@ export const t = {
       },
       disconnected: '연결 끊김',
       away: '이탈 중',
-      consentDeclined: '동의 안 함',
+      consentDeclined: '동의 거부',
       actionsFor: (name: string, studentNo: string) => `조치 대상: ${name} (${studentNo})`,
       noTarget: '카드의 [조치]를 눌러 학생을 선택하세요.',
       reasonLabel: '사유(경고는 학생에게 보이는 메시지)',
