@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { t } from '../../copy/ko';
 import { DetailedApiError, getExam, patchExam, putQuestions, putRoster, type ExamDetail, type QuestionDto, type QuestionError, type RosterError } from './staffApi';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -290,9 +291,12 @@ function QuestionsTab({ exam, nextKey, onSaved }: { exam: ExamDetail; nextKey: (
         const others = qErrors.filter((e) => !KNOWN_FIELDS.includes(e.field));
         return (
           <fieldset key={q.key} className={cardVariants({ variant: 'compact', className: 'm-0 flex min-w-0 flex-col gap-3' })} disabled={!editable}>
-            <legend className="px-1 text-title-sm text-ink">{t.staff.edit.questionLabel(i + 1)}</legend>
+            <legend className="sr-only">{t.staff.edit.questionLabel(i + 1)}</legend>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="box-border rounded-pill bg-surface-strong px-3 py-1 text-caption-strong text-ink">{q.type === 'MCQ' ? t.staff.edit.typeMcq : t.staff.edit.typeEssay}</span>
+              <span aria-hidden="true" className="text-title-sm font-semibold text-ink">
+                {t.staff.edit.questionLabel(i + 1)}
+              </span>
+              <Badge variant="neutral">{q.type === 'MCQ' ? t.staff.edit.typeMcq : t.staff.edit.typeEssay}</Badge>
             </div>
             <Field label={t.staff.edit.prompt}>
               <Textarea value={q.prompt} maxLength={5000} onChange={(e) => update(q.key, { prompt: e.target.value })} />

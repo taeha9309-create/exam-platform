@@ -146,22 +146,22 @@ export function PageShell({ title, children, back = true, bar }: { title: string
   return (
     <div className="min-h-screen bg-canvas font-sans text-ink">
       <header className="border-b border-hairline bg-canvas">
-        <div className="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2">
-          <BrandMark size="sm" />
-          {bar ? (
-            <>
-              <h1 className="sr-only">{title}</h1>
-              {bar}
-            </>
-          ) : (
-            <>
-              <span aria-hidden="true" className="h-5 w-px bg-hairline" />
-              <h1 className="m-0 text-title-md">{title}</h1>
-            </>
-          )}
-          <nav className="ml-auto flex items-center gap-2" aria-label={t.appName}>
+        <div className={`mx-auto flex min-h-16 ${bar ? 'max-w-[1440px]' : 'max-w-[1200px]'} flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2`}>
+          <div className="flex min-w-0 flex-1 basis-[420px] items-center gap-4">
+            <BrandMark size="sm" />
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-hairline" />
+            {bar ? (
+              <>
+                <h1 className="sr-only">{title}</h1>
+                {bar}
+              </>
+            ) : (
+              <h1 className="m-0 min-w-0 truncate text-title-md font-semibold">{title}</h1>
+            )}
+          </div>
+          <nav className="ml-auto flex shrink-0 items-center gap-2" aria-label={t.appName}>
             {back ? (
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild variant="outline" size="sm">
                 <Link to="/staff/exams">{t.staff.common.back}</Link>
               </Button>
             ) : null}

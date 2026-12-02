@@ -11,8 +11,8 @@ type Tone = 'green' | 'yellow' | 'red' | 'neutral';
 // 카드 테두리. 위반이 실제로 쌓인 카드만 굵은 색 테두리(배경은 채우지 않는다). 색은 보조 신호다: 상태는 배지의 아이콘 모양과 글자로도 구분된다(흑백에서도 구분).
 const TONE_CLASS: Record<Tone, string> = {
   green: 'border border-hairline bg-canvas p-4',
-  yellow: 'border-2 border-attention bg-canvas p-[15px]',
-  red: 'border-2 border-danger bg-canvas p-[15px]',
+  yellow: 'border border-hairline border-l-4 border-l-attention bg-canvas p-4 pl-[13px]',
+  red: 'border border-danger bg-canvas p-4',
   neutral: 'border border-dashed border-muted bg-surface-soft p-4',
 };
 

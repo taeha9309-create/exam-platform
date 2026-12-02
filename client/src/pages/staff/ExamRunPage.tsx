@@ -127,14 +127,14 @@ export function ExamRunPage() {
       title={t.pages.staffRun}
       bar={
         // 상단 내비 안의 시험 진행 줄: 제목·상태·남은 시간 / 시험 진행 버튼. 시험 종료만 위험 조치(알약 + 빨간 글자)다.
-      <section aria-label={t.staff.run.status} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="m-0 min-w-0 truncate text-title-md">{exam.title}</h2>
+      <section aria-label={t.staff.run.status} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 min-[1280px]:flex-nowrap">
+        <h2 className="m-0 min-w-[8rem] max-w-[320px] truncate text-title-md font-semibold">{exam.title}</h2>
         <Badge variant={statusVariant}>{t.staff.status[exam.status] ?? exam.status}</Badge>
-        <span className="flex items-baseline gap-1.5">
+        <span className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
           <span className="text-body-sm text-body">{t.staff.run.remaining}</span>
           <span className="text-number-display font-semibold tabular-nums">{remainingMs === null ? t.staff.run.notStarted : formatRemaining(remainingMs)}</span>
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {exam.status === 'DRAFT' ? (
             <Button size="sm" disabled={blocked || disabled} aria-describedby={blocked ? 'open-why' : undefined} onClick={onOpen}>
               {t.staff.run.open}
