@@ -17,10 +17,10 @@ export function WarningDialog({ message, onConfirm }: { message: string; onConfi
           onEscapeKeyDown={keep}
           onPointerDownOutside={keep}
           onInteractOutside={keep}
-          className="fixed left-1/2 top-1/2 z-50 box-border flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-card border-2 border-attention bg-surface p-6 text-fg shadow-lg"
+          className="fixed left-1/2 top-1/2 z-50 box-border flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-xl border-2 border-attention bg-canvas p-8 text-ink shadow-soft"
         >
           <DialogTitle>{t.student.taking.warningTitle}</DialogTitle>
-          <DialogDescription className="whitespace-pre-wrap break-words text-base text-fg">{message}</DialogDescription>
+          <DialogDescription className="whitespace-pre-wrap break-words text-body-md text-ink">{message}</DialogDescription>
           <Button autoFocus className="self-end" onClick={onConfirm}>
             {t.student.taking.warningConfirm}
           </Button>

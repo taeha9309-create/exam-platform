@@ -8,12 +8,12 @@ import { t } from '../../../copy/ko';
 
 type Tone = 'green' | 'yellow' | 'red' | 'neutral';
 
-// 카드 테두리·배경. 색은 보조 신호다: 상태는 배지의 아이콘 모양과 글자로도 구분된다(흑백에서도 구분).
+// 카드 테두리. 위반이 실제로 쌓인 카드만 굵은 색 테두리(배경은 채우지 않는다). 색은 보조 신호다: 상태는 배지의 아이콘 모양과 글자로도 구분된다(흑백에서도 구분).
 const TONE_CLASS: Record<Tone, string> = {
-  green: 'border-border bg-surface',
-  yellow: 'border-attention bg-attention/5',
-  red: 'border-danger bg-danger/5',
-  neutral: 'border-dashed border-neutral/60 bg-surface-muted',
+  green: 'border border-hairline bg-canvas p-4',
+  yellow: 'border border-hairline border-l-4 border-l-attention bg-canvas p-4 pl-[13px]',
+  red: 'border border-danger bg-canvas p-4',
+  neutral: 'border border-dashed border-muted bg-surface-soft p-4',
 };
 
 /** 카드 색(SPEC 5.4): NONE·INFO 초록, WARN 노랑, ALERT 빨강. 잠김은 빨강. 미입장은 색 없음. (E2E가 data-tone으로 확인한다) */
@@ -61,12 +61,15 @@ export function CardStatusBadge({ card }: { card: AttemptSummary }) {
   const status = cardStatus(card);
   if (status) return <StatusBadge status={status} />;
   return (
-    <Badge variant="neutral">
+    <Badge variant="neutral" data-status="ended">
       <Ban aria-hidden="true" size={14} />
       <span>{stateLabel(card)}</span>
     </Badge>
   );
 }
+
+// 보조 라벨 알약(연결 끊김·자리 비움 등): 배지와 같은 연회색 알약
+const chipClass = 'rounded-pill bg-surface-strong px-2 py-0.5 text-caption-strong text-ink';
 
 const formatTime = (ms: number) => new Date(ms).toLocaleTimeString('ko-KR', { hour12: false });
 
@@ -103,7 +106,7 @@ export function StudentCard({
   // 배지 글자와 같은 상태 이름(잠김·일시정지·미입장·제출)은 한 번만 보인다
   const showStateText = status === null ? false : t.ui.status[status] !== label;
   const pct = Math.min(100, Math.round((card.violationCount / VIOLATION_LIMIT) * 100));
-  const barTone = card.violationCount >= VIOLATION_LIMIT ? 'bg-danger' : card.violationCount > 0 ? 'bg-attention' : 'bg-neutral/40';
+  const barTone = card.violationCount >= VIOLATION_LIMIT ? 'bg-danger' : card.violationCount > 0 ? 'bg-attention' : 'bg-muted-soft';
 
   return (
     <li
@@ -115,11 +118,11 @@ export function StudentCard({
       data-dim={String(dim)}
       data-severity={card.unackedSeverity}
       className={cn(
-        'box-border m-0 flex list-none flex-col gap-1.5 rounded-card border-2 p-2.5 text-sm',
+        'box-border m-0 flex list-none flex-col gap-2 rounded-lg text-body-sm transition-shadow hover:shadow-soft',
         TONE_CLASS[tone],
-        paused && !card.locked && 'border-dashed border-neutral',
+        paused && !card.locked && 'border-dashed',
         dim && 'opacity-60',
-        selected && 'outline outline-2 outline-offset-1 outline-accent',
+        selected && 'outline outline-2 outline-offset-1 outline-primary',
         card.attemptId !== null && 'cursor-pointer',
       )}
       onClick={
@@ -134,30 +137,30 @@ export function StudentCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <strong className="block truncate">{card.name}</strong>
-          <span className="text-fg-muted">{card.studentNo}</span>
+          <strong className="block truncate text-title-sm">{card.name}</strong>
+          <span className="tabular-nums text-body">{card.studentNo}</span>
         </div>
         <CardStatusBadge card={card} />
       </div>
       {showStateText || (inRoom && !card.connected) || card.away || card.consentDeclined ? (
-        <div className="flex flex-wrap gap-1 text-xs text-fg-muted">
-          {showStateText ? <span className="rounded-button border border-border px-1.5">{label}</span> : null}
-          {inRoom && !card.connected ? <span className="rounded-button border border-border px-1.5">{t.staff.dash.disconnected}</span> : null}
-          {card.away ? <span className="rounded-button border border-border px-1.5">{t.staff.dash.away}</span> : null}
-          {card.consentDeclined ? <span className="rounded-button border border-border px-1.5">{t.staff.dash.consentDeclined}</span> : null}
+        <div className="flex flex-wrap gap-1">
+          {showStateText ? <span className={chipClass}>{label}</span> : null}
+          {inRoom && !card.connected ? <span className={chipClass}>{t.staff.dash.disconnected}</span> : null}
+          {card.away ? <span className={chipClass}>{t.staff.dash.away}</span> : null}
+          {card.consentDeclined ? <span className={chipClass}>{t.staff.dash.consentDeclined}</span> : null}
         </div>
       ) : null}
       <div className="flex items-center gap-2">
-        <span className="whitespace-nowrap">{t.staff.dash.violations(card.violationCount, VIOLATION_LIMIT)}</span>
+        <span className="whitespace-nowrap tabular-nums">{t.staff.dash.violations(card.violationCount, VIOLATION_LIMIT)}</span>
         {/* 막대는 글자 "위반 n/5"를 눈으로 보여 주는 장식이다 */}
-        <div aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+        <div aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-strong">
           <div data-testid="violation-bar" className={cn('h-full', barTone)} style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <div className="truncate text-fg-muted" title={last ? undefined : t.staff.dash.noSignal}>
+      <div className="truncate text-body" title={last ? undefined : t.staff.dash.noSignal}>
         {last ? (
           <>
-            <span className="text-fg">{t.staff.dash.signalSummary(last.type, useDetail ? detail.durationMs : null, useDetail ? detail.meta : null)}</span> <small>{formatTime(last.receivedAt)}</small>
+            <span className="text-ink">{t.staff.dash.signalSummary(last.type, useDetail ? detail.durationMs : null, useDetail ? detail.meta : null)}</span> <small className="tabular-nums">{formatTime(last.receivedAt)}</small>
           </>
         ) : (
           t.staff.dash.noSignal

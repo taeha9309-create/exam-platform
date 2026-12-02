@@ -265,17 +265,17 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
   const savedText = autosave.pending ? t.student.taking.saving : autosave.savedAt ? t.student.taking.saved(formatClock(autosave.savedAt)) : null;
 
   return (
-    <div className="font-sans text-fg">
+    <div className="min-h-screen bg-surface-soft font-sans text-ink">
       <ExamHeaderBar remainingText={remainingText} savedText={savedText} violationCount={shownCount} limit={VIOLATION_LIMIT} />
       {counted ? <ViolationAlert message={t.student.taking.violationNotice(counted.count, VIOLATION_LIMIT, counted.label)} serial={counted.serial} /> : null}
       {pasteNotice ? (
-        <p role="status" className="mx-auto my-2 box-border max-w-5xl rounded-card border border-attention/40 bg-attention/10 px-3 py-2 text-sm text-attention">
+        <p role="status" className="mx-auto my-2 box-border max-w-5xl rounded-lg border border-hairline bg-canvas px-4 py-2 text-body-sm text-attention">
           {t.student.taking.pasteBlocked}
         </p>
       ) : null}
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto max-w-5xl px-4 py-8">
         {!connected ? (
-          <p role="status" className="m-0 mb-4 rounded-card border border-attention/40 bg-attention/10 px-3 py-2 text-sm text-attention">
+          <p role="status" className="m-0 mb-4 rounded-lg border border-hairline bg-canvas px-4 py-2 text-body-sm text-attention">
             {t.student.taking.socketDown}
           </p>
         ) : null}
@@ -290,7 +290,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
           <FullscreenGate />
         ) : loadError ? (
           <div className="flex flex-col items-start gap-2">
-            <p role="alert" className="m-0 text-base text-danger">
+            <p role="alert" className="m-0 text-body-md text-danger">
               {t.student.taking.loadFailed} {loadError}
             </p>
             <Button variant="secondary" onClick={() => void load(!exam)}>
@@ -311,25 +311,25 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
               />
             </div>
             {q ? (
-              <section aria-labelledby={`q-${q.id}`} className="mx-auto w-full max-w-[44rem]">
-                <h2 id={`q-${q.id}`} className="m-0 mb-3 text-xl font-semibold">
-                  {t.student.taking.questionLabel(current + 1)} <span className="text-sm font-normal text-fg-muted">({t.student.taking.points(q.points)})</span>
+              <section aria-labelledby={`q-${q.id}`} className="mx-auto box-border w-full max-w-[44rem] rounded-xl border border-hairline bg-canvas p-8 max-sm:p-5">
+                <h2 id={`q-${q.id}`} className="m-0 mb-3 text-title-md">
+                  {t.student.taking.questionLabel(current + 1)} <span className="text-body-sm font-normal text-body">({t.student.taking.points(q.points)})</span>
                 </h2>
-                <p className="m-0 mb-5 whitespace-pre-wrap text-base leading-relaxed">{q.prompt}</p>
+                <p className="m-0 mb-6 whitespace-pre-wrap text-body-md leading-relaxed">{q.prompt}</p>
                 {q.type === 'MCQ' ? (
                   <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="flex flex-col gap-2">
                     {(q.choices ?? []).map((c) => (
                       <label
                         key={c.id}
                         className={cn(
-                          'box-border flex cursor-pointer items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-base hover:bg-surface-muted',
-                          'has-[:checked]:border-2 has-[:checked]:border-accent has-[:checked]:bg-accent/5 has-[:checked]:font-medium',
+                          'box-border flex cursor-pointer items-center gap-3 rounded-lg border border-hairline bg-canvas px-4 py-3 text-body-md hover:bg-surface-soft',
+                          'has-[:checked]:border-primary has-[:checked]:bg-surface-soft has-[:checked]:font-semibold has-[:checked]:shadow-[0_0_0_1px_var(--color-primary)]',
                         )}
                       >
                         <input
                           type="radio"
                           name={`choice-${q.id}`}
-                          className="size-4 shrink-0 accent-accent"
+                          className="size-4 shrink-0 accent-primary"
                           checked={!!value && 'choiceId' in value && value.choiceId === c.id}
                           onChange={() => onChange(q.id, { choiceId: c.id })}
                         />
@@ -339,7 +339,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1">
-                    <label htmlFor={`essay-${q.id}`} className="text-sm font-medium">
+                    <label htmlFor={`essay-${q.id}`} className="text-title-sm">
                       {t.student.taking.essayLabel}
                     </label>
                     <Textarea
@@ -350,15 +350,15 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
                       onCompositionStart={autosave.compositionStart}
                       onCompositionEnd={autosave.compositionEnd}
                     />
-                    <span className="self-end text-sm text-fg-muted tabular-nums">{t.student.taking.charCount(codePointLength(value && 'text' in value ? value.text : ''), MAX_TEXT_LENGTH)}</span>
+                    <span className="self-end text-body-sm tabular-nums text-body">{t.student.taking.charCount(codePointLength(value && 'text' in value ? value.text : ''), MAX_TEXT_LENGTH)}</span>
                   </div>
                 )}
                 {autosave.errors[q.id] === 'TOO_LONG' ? (
-                  <p role="alert" className="mt-2 text-sm text-danger">
+                  <p role="alert" className="mt-2 text-body-sm text-danger">
                     {t.student.taking.tooLong(MAX_TEXT_LENGTH)}
                   </p>
                 ) : autosave.errors[q.id] ? (
-                  <p role="alert" className="mt-2 text-sm text-danger">
+                  <p role="alert" className="mt-2 text-body-sm text-danger">
                     {t.student.taking.invalidAnswer}
                   </p>
                 ) : null}
@@ -367,7 +367,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
           </div>
         )}
         {submitError && !confirming ? (
-          <p role="alert" className="mt-4 text-sm text-danger">
+          <p role="alert" className="mt-4 text-body-sm text-danger">
             {submitError}
           </p>
         ) : null}
@@ -378,9 +378,9 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
       <Dialog open={confirming} onOpenChange={(open) => (!open && !submitting ? setConfirming(false) : undefined)}>
         <DialogContent>
           <DialogTitle>{t.student.taking.confirmTitle}</DialogTitle>
-          <DialogDescription className="text-base text-fg">{t.student.taking.confirmBody(unanswered)}</DialogDescription>
+          <DialogDescription className="text-body-md text-body">{t.student.taking.confirmBody(unanswered)}</DialogDescription>
           {submitError ? (
-            <p role="alert" className="m-0 text-sm text-danger">
+            <p role="alert" className="m-0 text-body-sm text-danger">
               {submitError}
             </p>
           ) : null}
@@ -388,7 +388,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
             <Button variant="secondary" autoFocus onClick={() => setConfirming(false)} disabled={submitting}>
               {t.student.taking.cancel}
             </Button>
-            <Button variant="destructive" onClick={() => void submit()} disabled={submitting}>
+            <Button onClick={() => void submit()} disabled={submitting}>
               {submitting ? t.student.taking.submitting : t.student.taking.confirmSubmit}
             </Button>
           </div>

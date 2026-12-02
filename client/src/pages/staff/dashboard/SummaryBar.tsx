@@ -1,4 +1,5 @@
 import type { AttemptSummary } from '@exam/shared';
+import { Input } from '@/components/ui/input';
 import { t } from '../../../copy/ko';
 import type { SortBy } from './useDashboard';
 
@@ -26,7 +27,8 @@ export function summarize(cards: AttemptSummary[]): StateCounts {
   return out;
 }
 
-const inputClass = 'box-border h-8 rounded-button border border-border bg-surface px-2 font-[inherit] text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent';
+// 정렬 선택(select)은 Input과 같은 모양의 컴팩트 필드(높이 40px)다.
+const selectClass = 'box-border h-10 rounded-md border border-hairline bg-canvas px-3 font-[inherit] text-body-sm text-ink focus:border-primary focus:shadow-[0_0_0_1px_var(--color-primary)] focus:outline-none';
 
 /**
  * 요약 줄. 입장 열기(OPEN) 단계에서는 "준비 완료 N/M"만, 시험이 시작된 뒤에는 상태별 개수를 보이고,
@@ -62,30 +64,30 @@ export function SummaryBar({
     ['submitted', t.ui.status.done],
   ];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-surface-soft px-5 py-3">
       {open ? (
         <section aria-label={t.staff.run.waiting} className="flex items-baseline gap-2">
-          <span className="font-medium">{t.staff.run.readyLabel}</span>
-          <span className="text-2xl font-semibold tabular-nums">{t.staff.run.waitingCount(ready, total)}</span>
-          <span className="text-fg-muted">{t.staff.run.waitingHelp}</span>
+          <span className="text-title-sm">{t.staff.run.readyLabel}</span>
+          <span className="text-title-lg font-semibold tabular-nums">{t.staff.run.waitingCount(ready, total)}</span>
+          <span className="text-body-sm text-body">{t.staff.run.waitingHelp}</span>
         </section>
       ) : (
-        <ul aria-label={D.summaryLabel} className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+        <ul aria-label={D.summaryLabel} className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0">
           {items.map(([key, label]) => (
             <li key={key} data-summary={key} className="flex items-baseline gap-1.5">
-              <span className="text-fg-muted">{label}</span>
-              <strong className="text-lg tabular-nums">{counts[key]}</strong>
+              <span className="text-body-sm text-body">{label}</span>
+              <strong className="text-number-display tabular-nums">{counts[key]}</strong>
             </li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-1.5">
-          {D.search} <input type="search" className={`${inputClass} w-44`} value={query} onChange={(e) => onQuery(e.target.value)} />
+        <label className="flex items-center gap-2 text-body-sm">
+          {D.search} <Input type="search" className="h-10 w-44 rounded-pill px-4 text-body-sm" value={query} onChange={(e) => onQuery(e.target.value)} />
         </label>
-        <label className="flex items-center gap-1.5">
+        <label className="flex items-center gap-2 text-body-sm">
           {D.sort}{' '}
-          <select className={inputClass} value={sortBy} onChange={(e) => onSort(e.target.value as SortBy)}>
+          <select className={selectClass} value={sortBy} onChange={(e) => onSort(e.target.value as SortBy)}>
             <option value="STUDENT_NO">{D.sortStudentNo}</option>
             <option value="NEEDS_ATTENTION">{D.sortAttention}</option>
           </select>

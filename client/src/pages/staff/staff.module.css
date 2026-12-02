@@ -1,21 +1,10 @@
+/* 로그인 화면(LoginPage)·운영 화면의 비밀번호 크게 보기·공용 전체화면 대화상자가 쓰는 클래스만 남겼다.
+   목록·편집·결과·설문 화면은 Tailwind 유틸리티와 components/ui로 옮겼다. */
 .page {
   font-family: system-ui, sans-serif;
   max-width: 64rem;
   margin: 0 auto;
   padding: 1.5rem;
-}
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
 }
 .stack {
   display: flex;
@@ -27,94 +16,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-}
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.table th,
-.table td {
-  border-bottom: 1px solid #ddd;
-  padding: 0.4rem 0.5rem;
-  text-align: left;
-  vertical-align: top;
-}
-.error {
-  color: #b00020;
-  margin: 0.5rem 0;
-}
-.ok {
-  color: #1b5e20;
-  margin: 0.5rem 0;
-}
-.hint {
-  color: #555;
-  font-size: 0.9rem;
-  margin: 0.25rem 0;
-}
-.danger {
-  background: #b00020;
-  color: #fff;
-}
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-  border-bottom: 1px solid #ccc;
-  margin: 1rem 0;
-}
-.tab {
-  border: 1px solid #ccc;
-  border-bottom: none;
-  background: #f5f5f5;
-  padding: 0.4rem 0.9rem;
-  cursor: pointer;
-}
-.tabActive {
-  background: #fff;
-  font-weight: 700;
-}
-.question {
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  padding: 0.75rem;
-  margin: 0.75rem 0;
-}
-.choiceRow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.25rem 0;
-}
-.textarea {
-  width: 100%;
-  min-height: 10rem;
-  font-family: ui-monospace, monospace;
-}
-.panel {
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  padding: 0.75rem;
-  margin: 0.75rem 0;
-}
-.big {
-  font-size: 2rem;
-  font-weight: 700;
-}
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-}
-.dialog {
-  background: #fff;
-  padding: 1.5rem;
-  border-radius: 8px;
-  max-width: 28rem;
-  width: 90%;
 }
 .overlayFull {
   position: fixed;
@@ -135,18 +36,4 @@
   letter-spacing: 0.2em;
   font-variant-numeric: tabular-nums;
   margin: 1rem 0;
-}
-.bar {
-  display: inline-block;
-  height: 1rem;
-  background: #3b82f6;
-  vertical-align: middle;
-}
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.list li {
-  margin: 0.4rem 0;
 }

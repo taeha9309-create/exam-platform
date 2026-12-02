@@ -1,31 +1,144 @@
-/* 디자인 토큰(설계 5절). `static`: 쓰지 않는 토큰도 CSS 변수로 항상 내보낸다. */
+/*
+ * 디자인 토큰 — "공정시험" 디자인 시스템(흰 캔버스 + 잉크 + 브랜드 파랑 1색).
+ * `static`: 쓰지 않는 토큰도 CSS 변수로 항상 내보낸다.
+ * 규칙: 초록·빨강은 글자·아이콘 색으로만 쓴다(배경 채움·버튼 배경 금지). 그림자 단계는 soft 하나뿐이다.
+ */
 @theme static {
-  /* 중립 팔레트 */
+  /* ---- 브랜드 ---- */
+  --color-primary: #0052ff;
+  --color-primary-active: #003ecc;
+  --color-primary-disabled: #a8b8cc;
+  --color-on-primary: #ffffff;
+  --color-accent-yellow: #f4b000; /* 일러스트 전용. 액션·글자 색으로 쓰지 않는다 */
+
+  /* ---- 면 ---- */
+  --color-canvas: #ffffff;
+  --color-surface-soft: #f7f7f7;
+  --color-surface-strong: #eef0f3; /* 보조 버튼·배지 알약·아이콘 판 */
+  --color-surface-dark: #0a0b0d;
+  --color-surface-dark-elevated: #16181c;
+
+  /* ---- 선 ---- */
+  --color-hairline: #dee1e6;
+  --color-hairline-soft: #eef0f3;
+
+  /* ---- 글자 ---- */
+  --color-ink: #0a0b0d;
+  --color-body: #5b616e;
+  --color-muted: #7c828a; /* 흰 바탕 대비 약 3.9:1 — 보조 장식·아이콘용. 읽어야 하는 글자는 body를 쓴다 */
+  --color-muted-soft: #a8acb3; /* 비활성 */
+  --color-on-dark: #ffffff;
+  --color-on-dark-soft: #a8acb3;
+
+  /* ---- 의미색(글자·아이콘 전용) ---- */
+  --color-semantic-up: #05b169;
+  --color-semantic-down: #cf202f;
+
+  /*
+   * ---- 기존 이름 호환(새 값으로 재매핑) ----
+   * surface=canvas, surface-muted=surface-soft, fg=ink, fg-muted=body, border=hairline, accent=primary.
+   * 상태색 5종은 글자·아이콘 색이다. 대비 4.5:1 이상을 맞추려고 ok·attention·neutral은 시스템 값보다 어둡다.
+   */
   --color-surface: #ffffff;
-  --color-surface-muted: #f8f9fa;
-  --color-border: #e5e7eb;
-  --color-fg: #111827;
-  --color-fg-muted: #6b7280;
+  --color-surface-muted: #f7f7f7;
+  --color-border: #dee1e6;
+  --color-fg: #0a0b0d;
+  --color-fg-muted: #5b616e;
+  --color-accent: #0052ff;
+  --color-ok: #04784a; /* semantic-up(#05b169)은 흰 바탕 2.6:1이라 글자엔 어둡게 */
+  --color-attention: #8a5a00; /* 황갈 글자색. 흰 바탕 5.9:1 */
+  --color-danger: #cf202f;
+  --color-info: #0052ff;
+  --color-neutral: #5b616e;
 
-  /* 강조(브랜드) 1색 */
-  --color-accent: #2563eb;
+  /* ---- 글꼴: Inter(번들, OFL) + 시스템 한글 글꼴 폴백. 외부 CDN 없음 ---- */
+  --font-sans: "Inter Variable", Inter, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
-  /* 상태색 5종: 항상 아이콘/형태 + 글자 + 색으로 쓴다 */
-  --color-ok: #15803d;
-  --color-attention: #b45309;
-  --color-danger: #b91c1c;
-  --color-info: #1d4ed8;
-  --color-neutral: #4b5563;
-
-  /* 타이포: 시스템 한글 글꼴 우선(외부 글꼴 로딩 없음) */
-  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* ---- 타이포(크기 / 줄간격 / 자간 / 굵기). 음수 자간은 디스플레이에만 ---- */
+  --text-display-mega: 80px;
+  --text-display-mega--line-height: 1;
+  --text-display-mega--letter-spacing: -2px;
+  --text-display-mega--font-weight: 400;
+  --text-display-xl: 64px;
+  --text-display-xl--line-height: 1;
+  --text-display-xl--letter-spacing: -1.6px;
+  --text-display-xl--font-weight: 400;
+  --text-display-lg: 52px;
+  --text-display-lg--line-height: 1;
+  --text-display-lg--letter-spacing: -1.3px;
+  --text-display-lg--font-weight: 400;
+  --text-display-md: 44px;
+  --text-display-md--line-height: 1.09;
+  --text-display-md--letter-spacing: -1px;
+  --text-display-md--font-weight: 400;
+  --text-display-sm: 36px;
+  --text-display-sm--line-height: 1.11;
+  --text-display-sm--letter-spacing: -0.5px;
+  --text-display-sm--font-weight: 400;
+  --text-title-lg: 32px;
+  --text-title-lg--line-height: 1.13;
+  --text-title-lg--letter-spacing: -0.4px;
+  --text-title-lg--font-weight: 400;
+  --text-title-md: 18px;
+  --text-title-md--line-height: 1.33;
+  --text-title-md--font-weight: 600;
+  --text-title-sm: 16px;
+  --text-title-sm--line-height: 1.25;
+  --text-title-sm--font-weight: 600;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 1.5;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.5;
+  --text-body-sm--font-weight: 400;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.5;
+  --text-caption--font-weight: 400;
+  --text-caption-strong: 12px;
+  --text-caption-strong--line-height: 1.5;
+  --text-caption-strong--font-weight: 600;
+  --text-number-display: 18px;
+  --text-number-display--line-height: 1.4;
+  --text-number-display--font-weight: 500;
+  --text-button: 16px;
+  --text-button--line-height: 1.15;
+  --text-button--font-weight: 600;
+  --text-nav: 14px;
+  --text-nav--line-height: 1.4;
+  --text-nav--font-weight: 500;
+  /* 기존 이름 */
   --text-sm: 0.875rem; /* 14px: 감독 화면 기본 */
   --text-base: 1rem; /* 16px: 학생 문항 */
 
-  /* 반경 */
-  --radius-card: 8px;
-  --radius-button: 6px;
+  /* ---- 반경: 알약은 상호작용, 24px는 컨테이너, 원은 아이콘 ---- */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 100px;
+  --radius-full: 9999px;
+  /* 기존 이름 */
+  --radius-card: 24px;
+  --radius-button: 100px;
 
-  /* 간격: 4px 기반 */
+  /* ---- 그림자: 한 단계뿐(호버 카드) ---- */
+  --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.04);
+
+  /* ---- 간격: 4px 기반(xxs 4 · xs 8 · sm 12 · base 16 · md 20 · lg 24 · xl 32 · xxl 48 · section 96) ---- */
   --spacing: 4px;
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-base: 16px;
+  --space-md: 20px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-section: 96px;
+}
+
+/* 숫자는 고정폭 */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

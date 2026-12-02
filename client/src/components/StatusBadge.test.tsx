@@ -66,6 +66,19 @@ describe('StatusBadge', () => {
     expect(shapes.size).toBe(STATUSES.length);
   });
 
+  it('배경은 모든 상태에서 연회색 알약으로 같고 의미색은 글자(아이콘 포함)에만 쓴다', () => {
+    const backgrounds = new Set<string>();
+    for (const s of STATUSES) {
+      const r = snapshot(s);
+      const cls = r.root.className.split(/\s+/);
+      expect(cls).toContain('rounded-pill');
+      backgrounds.add(cls.filter((c) => c.startsWith('bg-')).join(' '));
+      expect(cls.filter((c) => /^(bg|border)-(ok|attention|danger|info|neutral)/.test(c))).toEqual([]);
+      r.unmount();
+    }
+    expect([...backgrounds]).toEqual(['bg-surface-strong']);
+  });
+
   it('className을 병합하고 기존 대시보드 용어를 그대로 쓴다', () => {
     const { container } = render(<StatusBadge status="locked" className="mine" />);
     expect((container.firstElementChild as HTMLElement).className).toContain('mine');

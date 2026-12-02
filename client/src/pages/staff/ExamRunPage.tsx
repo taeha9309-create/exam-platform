@@ -123,16 +123,18 @@ export function ExamRunPage() {
   const statusVariant = exam.status === 'RUNNING' ? 'ok' : exam.status === 'OPEN' ? 'info' : 'neutral';
 
   return (
-    <PageShell title={t.pages.staffRun}>
-      {/* 헤더 한 줄: 제목·상태·남은 시간 / 시험 진행 버튼. 시험 종료만 위험(빨강) 버튼이다. */}
-      <section aria-label={t.staff.run.status} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="m-0 text-xl">{exam.title}</h2>
+    <PageShell
+      title={t.pages.staffRun}
+      bar={
+        // 상단 내비 안의 시험 진행 줄: 제목·상태·남은 시간 / 시험 진행 버튼. 시험 종료만 위험 조치(알약 + 빨간 글자)다.
+      <section aria-label={t.staff.run.status} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 min-[1280px]:flex-nowrap">
+        <h2 className="m-0 min-w-[8rem] max-w-[320px] truncate text-title-md font-semibold">{exam.title}</h2>
         <Badge variant={statusVariant}>{t.staff.status[exam.status] ?? exam.status}</Badge>
-        <span className="flex items-baseline gap-1.5">
-          <span className="text-fg-muted">{t.staff.run.remaining}</span>
-          <span className="text-xl font-semibold tabular-nums">{remainingMs === null ? t.staff.run.notStarted : formatRemaining(remainingMs)}</span>
+        <span className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+          <span className="text-body-sm text-body">{t.staff.run.remaining}</span>
+          <span className="text-number-display font-semibold tabular-nums">{remainingMs === null ? t.staff.run.notStarted : formatRemaining(remainingMs)}</span>
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {exam.status === 'DRAFT' ? (
             <Button size="sm" disabled={blocked || disabled} aria-describedby={blocked ? 'open-why' : undefined} onClick={onOpen}>
               {t.staff.run.open}
@@ -146,8 +148,8 @@ export function ExamRunPage() {
               <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setConfirm('reissue')}>
                 {t.staff.run.reissue}
               </Button>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={exam.lockNewEntry} disabled={disabled} onChange={(e) => onToggleLock(e.target.checked)} /> {t.staff.run.lockNewEntry}
+              <label className="flex items-center gap-1.5 text-nav">
+                <input type="checkbox" className="size-4 accent-primary" checked={exam.lockNewEntry} disabled={disabled} onChange={(e) => onToggleLock(e.target.checked)} /> {t.staff.run.lockNewEntry}
               </label>
             </>
           ) : null}
@@ -173,14 +175,16 @@ export function ExamRunPage() {
           ) : null}
         </div>
       </section>
+      }
+    >
       {exam.status === 'DRAFT' && blocked ? (
-        <p id="open-why" className={styles.hint}>
+        <p id="open-why" className="my-2 text-body-sm text-body">
           {t.staff.run.openBlocked} <Link to={`/staff/exams/${exam.id}/edit`}>{t.staff.run.editLink}</Link>
         </p>
       ) : null}
       {inProgress ? (
-        <p className="m-0 mt-1 text-fg-muted">
-          {t.staff.run.entryUrl}: <code>{`${window.location.origin}/e/${exam.examCode}`}</code>
+        <p className="m-0 mt-1 text-body-sm text-body">
+          {t.staff.run.entryUrl}: <code className="rounded-xs bg-surface-strong px-1.5 py-0.5 text-ink">{`${window.location.origin}/e/${exam.examCode}`}</code>
         </p>
       ) : null}
 
@@ -189,7 +193,7 @@ export function ExamRunPage() {
         <NetworkIncidentBanner incident={dash.networkIncident} />
         {approvalsOpen ? null : <ErrorAlert message={error} />}
         {socketDown ? (
-          <p role="status" className={styles.hint}>
+          <p role="status" className="my-2 text-body-sm text-body">
             {t.staff.run.socketDown}
           </p>
         ) : null}
@@ -199,15 +203,13 @@ export function ExamRunPage() {
       {exam.status !== 'DRAFT' ? <DashboardCards dash={dash} status={exam.status} rosterCount={exam.rosterCount} /> : null}
 
       {confirm === 'end' ? <ConfirmDialog title={t.staff.run.endConfirmTitle} body={t.staff.run.endConfirmBody} busy={disabled} onConfirm={onEnd} onCancel={() => setConfirm(null)} /> : null}
-      {confirm === 'reissue' ? <ConfirmDialog title={t.staff.run.reissueConfirmTitle} body={t.staff.run.reissueConfirmBody} busy={disabled} onConfirm={onReissue} onCancel={() => setConfirm(null)} /> : null}
+      {confirm === 'reissue' ? <ConfirmDialog danger={false} title={t.staff.run.reissueConfirmTitle} body={t.staff.run.reissueConfirmBody} busy={disabled} onConfirm={onReissue} onCancel={() => setConfirm(null)} /> : null}
 
       {showPasscode && exam.passcode ? (
         <Dialog title={t.staff.run.passcodeOverlay} onClose={() => setShowPasscode(false)} fullscreen>
           {/* 비밀번호는 이 오버레이 안에만 그려지고 저장소·URL·콘솔에는 남기지 않는다 */}
           <p className={styles.passcode}>{exam.passcode}</p>
-          <button type="button" onClick={() => setShowPasscode(false)}>
-            {t.staff.run.closeOverlay}
-          </button>
+          <Button onClick={() => setShowPasscode(false)}>{t.staff.run.closeOverlay}</Button>
         </Dialog>
       ) : null}
     </PageShell>

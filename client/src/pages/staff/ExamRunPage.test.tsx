@@ -272,8 +272,13 @@ describe('운영 화면', () => {
     expect(within(header).getByText(t.staff.run.remaining)).toBeTruthy();
     for (const name of [t.staff.run.showPasscode, t.staff.run.reissue, t.staff.run.end]) expect(within(header).getByRole('button', { name })).toBeTruthy();
     expect(within(header).getByRole('checkbox', { name: t.staff.run.lockNewEntry })).toBeTruthy();
-    expect(within(header).getByRole('button', { name: t.staff.run.end }).className).toContain('bg-danger');
-    expect(within(header).getByRole('button', { name: t.staff.run.reissue }).className).not.toContain('bg-danger');
+    // 위험 조치는 빨강 배경이 아니라 알약 + 빨간 글자다. 다른 버튼에는 빨간 글자가 없다.
+    const endCls = within(header).getByRole('button', { name: t.staff.run.end }).className.split(/\s+/);
+    expect(endCls).toContain('text-semantic-down');
+    expect(endCls.filter((x) => /(^|:)bg-(danger|semantic-down)/.test(x))).toEqual([]);
+    expect(within(header).getByRole('button', { name: t.staff.run.reissue }).className).not.toContain('text-semantic-down');
+    // 헤더 영역은 상단 내비(header 요소) 안에 있다
+    expect(header.closest('header')).not.toBeNull();
   });
 
   it('입장 열기 단계의 요약 줄은 "준비 완료 N/M"이고, 시험 시작 뒤에는 상태별 개수로 바뀐다', async () => {

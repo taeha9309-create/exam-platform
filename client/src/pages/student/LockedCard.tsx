@@ -9,17 +9,17 @@ import { Card } from '@/components/ui/card';
 export function LockedCard({ reason, autoLocked, remainingText }: { reason: string; autoLocked: boolean; remainingText: string }) {
   const Icon = autoLocked ? Lock : Pause;
   return (
-    <Card className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 p-8 text-center" data-testid="locked-card" data-reason={autoLocked ? 'auto' : 'paused'}>
-      <Icon aria-hidden="true" size={32} className="text-fg-muted" />
-      <h2 className="m-0 text-xl font-semibold">{t.student.taking.lockedTitle}</h2>
-      <p role="alert" className="m-0 text-base">
+    <Card className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 text-center" data-testid="locked-card" data-reason={autoLocked ? 'auto' : 'paused'}>
+      <Icon aria-hidden="true" size={32} className="text-body" />
+      <h2 className="m-0 text-title-lg">{t.student.taking.lockedTitle}</h2>
+      <p role="alert" className="m-0 text-body-md">
         {reason}
       </p>
-      <p className="m-0 text-base font-semibold">{t.student.taking.timeKeepsRunning}</p>
-      <p className="m-0 text-sm text-fg-muted">
-        {t.student.taking.remaining} <span className="text-lg font-bold tabular-nums text-fg">{remainingText}</span>
+      <p className="m-0 text-title-sm">{t.student.taking.timeKeepsRunning}</p>
+      <p className="m-0 text-body-sm text-body">
+        {t.student.taking.remaining} <span className="text-number-display font-semibold tabular-nums text-ink">{remainingText}</span>
       </p>
-      <p className="m-0 text-sm text-fg-muted">{t.student.taking.resumeNote}</p>
+      <p className="m-0 text-body-sm text-body">{t.student.taking.resumeNote}</p>
     </Card>
   );
 }

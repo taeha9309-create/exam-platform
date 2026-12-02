@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { t } from '../../copy/ko';
-import styles from './student.module.css';
+import { StudentShell } from './StudentShell';
 
 /** P-01 입장: 학번·시험 비밀번호. 비밀번호는 제출하면 곧바로 입력란에서 지운다. */
 export function EntryStep({
@@ -27,27 +29,36 @@ export function EntryStep({
   };
 
   return (
-    <main className={styles.page}>
-      <h1>{t.student.entry.title}</h1>
-      {examTitle ? <p>{t.student.entry.examTitle(examTitle)}</p> : null}
-      <form className={styles.stack} onSubmit={submit}>
-        <div className={styles.field}>
-          <label htmlFor={`${id}-no`}>{t.student.entry.studentNo}</label>
-          <input id={`${id}-no`} value={studentNo} onChange={(e) => setStudentNo(e.target.value)} autoComplete="off" inputMode="numeric" required maxLength={32} />
+    <StudentShell step={0}>
+      <div className="flex flex-col gap-1">
+        <h1 className="m-0 text-title-lg text-ink">{t.student.entry.title}</h1>
+        {examTitle ? <p className="m-0 text-body-md text-body">{t.student.entry.examTitle(examTitle)}</p> : null}
+      </div>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-no`} className="text-title-sm text-ink">
+            {t.student.entry.studentNo}
+          </label>
+          <Input id={`${id}-no`} value={studentNo} onChange={(e) => setStudentNo(e.target.value)} autoComplete="off" inputMode="numeric" required maxLength={32} />
         </div>
-        <div className={styles.field}>
-          <label htmlFor={`${id}-pw`}>{t.student.entry.passcode}</label>
-          <input id={`${id}-pw`} type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)} autoComplete="off" inputMode="numeric" required maxLength={64} />
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-pw`} className="text-title-sm text-ink">
+            {t.student.entry.passcode}
+          </label>
+          <Input id={`${id}-pw`} type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)} autoComplete="off" inputMode="numeric" required maxLength={64} aria-describedby={`${id}-pw-help`} />
+          <p id={`${id}-pw-help`} className="m-0 text-caption text-body">
+            {t.student.entry.passcodeHelp}
+          </p>
         </div>
         {error ? (
-          <p role="alert" className={styles.error}>
+          <p role="alert" className="m-0 text-body-sm font-semibold text-danger">
             {error}
           </p>
         ) : null}
-        <button type="submit" disabled={busy}>
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? t.student.entry.submitting : t.student.entry.submit}
-        </button>
+        </Button>
       </form>
-    </main>
+    </StudentShell>
   );
 }

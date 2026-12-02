@@ -1,7 +1,37 @@
 // 모든 화면 문구는 이 파일에서만 정의한다(ADR-008, 성공 기준 6).
 // 금지어: "부정행위", "AI 사용", "적발", "커닝" — 시스템은 판정하지 않고 관찰 사실만 쓴다.
 export const t = {
-  appName: '시험 무결성 플랫폼',
+  appName: '공정시험',
+  // 브랜드(워드마크·슬로건). 슬로건은 판정이 아니라 관찰 사실을 말하는 톤이다.
+  brand: {
+    name: '공정시험',
+    tagline: '시험 중 일어난 일을 사실대로 보여 줍니다.',
+  },
+  // 로그인·시작 화면의 소개 문구. 사실을 기록해 보여 주는 관찰 톤이며, 판정은 교수자가 한다.
+  landing: {
+    subtitle: '교수자가 확인하고 판단합니다. 시스템은 판정하지 않습니다.',
+    loginTitle: '교수자 로그인',
+    studentLink: '학생이신가요?',
+    studentLinkAction: '시험 코드로 입장하기',
+    codePlaceholder: '시험 코드 입력',
+    featuresLabel: '핵심 가치',
+    features: [
+      { title: '사실만 기록합니다', body: '화면을 벗어난 시각과 시간을 있는 그대로 남깁니다.' },
+      { title: '감독관이 확인하고 조치합니다', body: '기록을 보고 판단하는 사람은 감독관입니다.' },
+      { title: '기록은 90일 뒤 삭제됩니다', body: '보관 기간이 지나면 기록을 지웁니다.' },
+    ],
+    // 장식용 예시 카드(실제 데이터 아님, 화면 읽기 도구에는 숨긴다)
+    preview: {
+      studentName: '학생03 · 20269003',
+      studentState: '잠김',
+      studentViolation: '위반 5/5',
+      timelineTime: '14:03:12',
+      timelineEvent: '다른 탭/앱으로 이동 (5초)',
+      chipTotal: '전체 20',
+      chipAttention: '확인 필요 3',
+      chipSubmitted: '제출 1',
+    },
+  },
   // 공용 UI 컴포넌트(components/ui)가 쓰는 문구. 외부 라이브러리의 영어 기본 문구(Close 등)를 대신한다.
   ui: {
     close: '닫기',
@@ -62,6 +92,9 @@ export const t = {
     },
     list: {
       newExam: '새 시험 만들기',
+      newExamButton: '새 시험',
+      newExamHint: '만들면 바로 편집 화면으로 이동합니다.',
+      emptyHint: '[새 시험]으로 첫 시험을 만들어 보세요.',
       title: '제목',
       instructions: '안내문',
       duration: '제한 시간(분)',
@@ -332,6 +365,13 @@ export const t = {
       colSignals: '신호(정보/주의/경고)',
       colActions: '조치 수',
       ungraded: '미채점',
+      summaryLabel: '결과 요약',
+      summaryCount: '응시 수',
+      summaryAverage: '총점 평균',
+      summaryUngraded: '미채점 서술형 답안',
+      unitPeople: (n: number) => `${n}명`,
+      unitItems: (n: number) => `${n}건`,
+      averageNone: '채점 전',
       essays: '서술형 답안',
       noAnswer: '(답안 없음)',
       score: (who: string, n: number) => `${who} ${n}번 문항 서술형 점수`,
@@ -366,10 +406,13 @@ export const t = {
   },
   student: {
     loading: '불러오는 중…',
+    // 입장 흐름의 단계 표시(순서: 입장 → 본인 확인 → 동의 → 환경 점검 → 대기)
+    steps: ['입장', '본인 확인', '동의', '환경 점검', '대기'],
     entry: {
       title: '시험 입장',
       studentNo: '학번',
       passcode: '시험 비밀번호',
+      passcodeHelp: '비밀번호는 시험 시작 전에 감독관이 알려 줍니다.',
       submit: '입장',
       submitting: '확인 중…',
       examTitle: (title: string) => `시험: ${title}`,
@@ -384,6 +427,7 @@ export const t = {
     pending: {
       title: '승인 대기',
       body: '감독관 승인을 기다리고 있습니다. 이 화면을 닫지 마세요.',
+      next: '승인되면 이 화면이 자동으로 바뀝니다.',
       duplicateBody: '이미 이 학번으로 접속한 기록이 있어 감독관 승인이 필요합니다. 승인되면 이어서 응시할 수 있습니다.',
     },
     consent: {
@@ -398,6 +442,9 @@ export const t = {
       // 금지어 검사(AI 사용 등)에 걸리지 않도록 SPEC 문구를 같은 뜻으로 풀어 썼다.
       noJudgement: '이 서비스는 답안 작성에 AI를 썼는지 판정하지 않으며, 기록은 감독관의 확인 자료로만 쓰입니다.',
       pasteRecord: '답안 입력란에 붙여넣기를 하면 그 사실이 기록되며, 시험에 따라 붙여넣기가 차단될 수 있습니다.',
+      noJudgementTitle: '판정하지 않습니다',
+      pasteTitle: '붙여넣기 안내',
+      ruleTitle: '위반 규칙',
       violationRule: '위반(3초 이상 화면 이탈, 전체화면 해제, 붙여넣기 시도)이 5회가 되면 화면이 잠기며 감독관만 해제할 수 있습니다.',
       agree: '동의하고 계속',
       decline: '동의하지 않음',
@@ -412,6 +459,11 @@ export const t = {
       unsupported: '이 시험은 Chrome 또는 Edge에서만 응시할 수 있습니다.',
       fullscreenLabel: '전체화면',
       fullscreenButton: '전체화면으로 전환',
+      fullscreenWhy: '전체화면으로 응시해야 시험 중 화면 이탈을 사실대로 기록할 수 있습니다.',
+      monitorLabel: '모니터',
+      monitorOk: '모니터 1대가 감지되었습니다.',
+      monitorMulti: '모니터 여러 대가 감지되었습니다.',
+      monitorUnknown: '모니터 개수를 확인하지 못했습니다.',
       fullscreenOn: '전체화면입니다.',
       fullscreenOff: '전체화면으로 전환해야 다음으로 갈 수 있습니다.',
       fullscreenFailed: '전체화면으로 전환하지 못했습니다. 다시 시도해 주세요.',
@@ -422,8 +474,9 @@ export const t = {
     waiting: {
       title: '대기실',
       // 의미(준비 완료 인원 / 명단 인원)는 이슈 #52에서 확정 중이라 문구는 이 한 곳에만 둔다.
-      body: (n: number | string, m: number | string) => `교수님이 시험을 시작하면 자동으로 시작됩니다 (현재 ${n}/${m}명 입장)`,
-      bodyNoCount: '교수님이 시험을 시작하면 자동으로 시작됩니다.',
+      count: (n: number | string, m: number | string) => `현재 ${n}/${m}명 입장`,
+      countNone: '입장 인원을 확인하는 중입니다.',
+      hint: '교수님이 시험을 시작하면 자동으로 시작됩니다.',
     },
     taking: {
       recording: '기록 중 · 이 시험은 화면 이탈과 붙여넣기 등을 기록합니다',
@@ -487,6 +540,7 @@ export const t = {
       skipped: '이 창을 닫아도 됩니다.',
     },
     notice: {
+      title: '안내',
       back: '처음으로 돌아가기',
       unsupportedBrowser: '이 시험은 Chrome 또는 Edge에서만 응시할 수 있습니다.',
       entryClosed: '입장이 마감되었습니다. 감독관에게 문의해 주세요.',

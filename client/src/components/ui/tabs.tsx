@@ -6,18 +6,18 @@ export const Tabs = TabsPrimitive.Root;
 
 export const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, ComponentPropsWithoutRef<typeof TabsPrimitive.List>>(
   function TabsList({ className, ...props }, ref) {
-    return <TabsPrimitive.List ref={ref} className={cn('inline-flex items-center gap-1 border-0 border-b border-border', className)} {...props} />;
+    return <TabsPrimitive.List ref={ref} className={cn('inline-flex items-center gap-1 rounded-pill bg-surface-strong p-1', className)} {...props} />;
   },
 );
 
-// 선택된 탭은 색뿐 아니라 굵은 글씨와 밑줄 두께로도 구분한다.
+// 알약형 탭: 선택된 탭은 흰 알약 + 굵은 글씨로 구분한다(색에만 기대지 않는다).
 export const TabsTrigger = forwardRef<ElementRef<typeof TabsPrimitive.Trigger>, ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>>(
   function TabsTrigger({ className, ...props }, ref) {
     return (
       <TabsPrimitive.Trigger
         ref={ref}
         className={cn(
-          'box-border cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-3 py-2 font-[inherit] text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent data-[state=active]:border-accent data-[state=active]:font-semibold data-[state=active]:text-fg',
+          'box-border cursor-pointer rounded-pill border-0 bg-transparent px-4 py-2 font-[inherit] text-nav text-body hover:text-ink focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:bg-canvas data-[state=active]:font-semibold data-[state=active]:text-ink',
           className,
         )}
         {...props}
@@ -28,6 +28,6 @@ export const TabsTrigger = forwardRef<ElementRef<typeof TabsPrimitive.Trigger>, 
 
 export const TabsContent = forwardRef<ElementRef<typeof TabsPrimitive.Content>, ComponentPropsWithoutRef<typeof TabsPrimitive.Content>>(
   function TabsContent({ className, ...props }, ref) {
-    return <TabsPrimitive.Content ref={ref} className={cn('pt-3 focus-visible:outline-2 focus-visible:outline-accent', className)} {...props} />;
+    return <TabsPrimitive.Content ref={ref} className={cn('pt-4 focus-visible:outline-2 focus-visible:outline-primary', className)} {...props} />;
   },
 );

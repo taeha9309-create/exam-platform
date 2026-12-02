@@ -13,9 +13,9 @@ import type { Dashboard, NetworkIncident } from './useDashboard';
 export function NetworkIncidentBanner({ incident }: { incident: NetworkIncident | null }) {
   if (!incident) return null;
   return (
-    <div role="status" className="sticky top-0 z-30 my-2 rounded-card border-2 border-attention bg-attention/10 px-3 py-2">
-      <strong>{t.staff.dash.networkIncident(incident.count)}</strong>
-      <div>{t.staff.dash.networkIncidentHelp}</div>
+    <div role="status" className="sticky top-0 z-30 my-2 rounded-lg border-2 border-attention bg-canvas px-4 py-3">
+      <strong className="text-attention">{t.staff.dash.networkIncident(incident.count)}</strong>
+      <div className="text-body-sm text-body">{t.staff.dash.networkIncidentHelp}</div>
     </div>
   );
 }
@@ -67,8 +67,8 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
   const counts = summarize(allCards);
 
   return (
-    <section aria-label={t.staff.dash.title} className="mt-4 flex flex-col gap-3">
-      <h3 className="m-0">{t.staff.dash.title}</h3>
+    <section aria-label={t.staff.dash.title} className="mt-4 flex flex-col gap-4">
+      <h3 className="m-0 text-title-md">{t.staff.dash.title}</h3>
       <SummaryBar
         open={status === 'OPEN'}
         ready={dash.ready ?? '-'}
@@ -85,7 +85,7 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
         {cards.length === 0 ? (
           <p>{dash.query.trim() ? t.staff.dash.noMatch : t.staff.dash.empty}</p>
         ) : (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2 p-0">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4 p-0">
             {cards.map((c) => (
               <StudentCard
                 key={c.studentNo}
@@ -115,7 +115,7 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
               document.querySelector<HTMLElement>(`[data-testid="student-card"][data-student-no="${CSS.escape(no)}"] [data-role="open"]`)?.focus();
             }}
           >
-            <SheetTitle className="m-0 pr-8 text-lg">{t.staff.panel.title(opened.name, opened.studentNo)}</SheetTitle>
+            <SheetTitle className="m-0 pr-8">{t.staff.panel.title(opened.name, opened.studentNo)}</SheetTitle>
             <SheetDescription className="sr-only">{t.staff.dash.actionsFor(opened.name, opened.studentNo)}</SheetDescription>
             <div>
               <CardStatusBadge card={opened} />
@@ -131,7 +131,7 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
                 canAct ? (
                   <ActionBar key={opened.studentNo} card={opened} busy={disabled} onAct={(body) => act(opened.attemptId!, `action-${body.type}`, body)} />
                 ) : (
-                  <p className="m-0 text-fg-muted">{t.staff.dash.noActionNow}</p>
+                  <p className="m-0 text-body-sm text-body">{t.staff.dash.noActionNow}</p>
                 )
               }
             />
