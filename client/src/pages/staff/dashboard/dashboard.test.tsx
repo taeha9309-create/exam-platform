@@ -158,12 +158,14 @@ describe('감독 대시보드', () => {
     const paused = cardOf('학생05');
     expect(paused.getAttribute('data-paused')).toBe('true');
     expect(paused.getAttribute('data-locked')).toBe('false');
-    expect(within(paused).queryByText(t.staff.dash.lockMark)).toBeNull();
+    // 잠금은 색이 아니라 배지의 글자(잠김)와 자물쇠 아이콘으로 구분된다. 일시정지는 "잠김"이 아니다.
+    expect(within(paused).queryByText(t.staff.dash.locked)).toBeNull();
+    expect(within(paused).getByText(t.staff.dash.state.PAUSED)).toBeTruthy();
     const locked = cardOf('학생06');
     expect(locked.getAttribute('data-tone')).toBe('red');
     expect(locked.getAttribute('data-locked')).toBe('true');
     expect(within(locked).getByText(t.staff.dash.locked)).toBeTruthy();
-    expect(within(locked).getByText(t.staff.dash.lockMark)).toBeTruthy();
+    expect(locked.querySelector('svg.lucide-lock')).toBeTruthy();
     expect(within(locked).getByText(t.staff.dash.violations(5, 5))).toBeTruthy();
     expect(cardOf('학생07').getAttribute('data-dim')).toBe('true');
     expect(cardOf('학생08').getAttribute('data-dim')).toBe('true');
@@ -202,12 +204,15 @@ describe('감독 대시보드', () => {
     fireEvent.change(screen.getByLabelText(t.staff.dash.reasonLabel), { target: { value: '본인 요청' } });
     fireEvent.click(screen.getByRole('button', { name: t.staff.dash.terminate }));
     expect(staffApi.postAction).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: t.staff.common.cancel }));
+    // 확인 단계는 패널 안에서 열린다(대화상자를 겹치지 않는다). 취소하면 호출되지 않고 [응시 종료]로 돌아간다.
+    const step = () => screen.getByRole('group', { name: t.staff.dash.terminateConfirmTitle });
+    fireEvent.click(within(step()).getByRole('button', { name: t.staff.common.cancel }));
     expect(staffApi.postAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole('group', { name: t.staff.dash.terminateConfirmTitle })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: t.staff.dash.terminate }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: t.staff.common.confirm }));
+    fireEvent.click(within(step()).getByRole('button', { name: t.staff.dash.terminateConfirmAction }));
     await waitFor(() => expect(staffApi.postAction).toHaveBeenCalledWith('att-1', { type: 'TERMINATE', reason: '본인 요청' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('group', { name: t.staff.dash.terminateConfirmTitle })).toBeNull());
   });
 
   it('(h) networkIncident가 있으면 상단 배너가 뜨고 null이면 사라진다', () => {
@@ -329,14 +334,15 @@ describe('감독 대시보드', () => {
     expect(t.errors.EXTRA_TIME_LIMIT).toContain('24시간');
   });
 
-  it('선택한 학생이 제출·종료 상태가 되면 조치 막대가 닫힌다', () => {
+  it('선택한 학생이 제출·종료 상태가 되면 조치 영역이 사라진다', () => {
     renderDash([summary(1)]);
     fireEvent.click(within(cardOf('학생01')).getByRole('button', { name: t.staff.dash.select }));
     expect(screen.getByRole('button', { name: t.staff.dash.pause })).toBeTruthy();
     emitServer('attempt:updated', summary(1, { state: 'SUBMITTED' }));
     expect(screen.queryByRole('button', { name: t.staff.dash.pause })).toBeNull();
     expect(screen.queryByLabelText(t.staff.dash.reasonLabel)).toBeNull();
-    expect(screen.getByText(t.staff.dash.noTarget)).toBeTruthy();
+    // 상세 패널은 남고(상태 확인용), 조치 영역만 사라진다
+    expect(screen.getByText(t.staff.dash.noActionNow)).toBeTruthy();
   });
 
   it('조치가 성공하면 사유 입력란이 비워지고, 실패하면 유지된다', async () => {

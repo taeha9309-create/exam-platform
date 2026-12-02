@@ -1,36 +1,42 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { t } from '../../../copy/ko';
 import { postAction, type ProctorActionBody } from '../staffApi';
 import { ErrorAlert, useBusy, useStaffError } from '../staffUi';
 import { ActionBar } from './ActionBar';
+import { CardStatusBadge, StudentCard } from './StudentCard';
 import { StudentPanel } from './StudentPanel';
-import { StudentCard } from './StudentCard';
-import type { Dashboard, NetworkIncident, SortBy } from './useDashboard';
+import { SummaryBar, summarize } from './SummaryBar';
+import type { Dashboard, NetworkIncident } from './useDashboard';
 
-/** 네트워크 장애 의심 배너(SPEC 5.5). 해제(null)되면 사라진다. */
+/** 네트워크 장애 의심 배너(SPEC 5.5). 해제(null)되면 사라진다. 스크롤해도 위에 붙어 있다(sticky). */
 export function NetworkIncidentBanner({ incident }: { incident: NetworkIncident | null }) {
   if (!incident) return null;
   return (
-    <div role="status" style={{ background: '#fff3e0', border: '2px solid #ef6c00', borderRadius: 8, padding: '0.6rem 0.75rem', margin: '0.75rem 0' }}>
+    <div role="status" className="sticky top-0 z-30 my-2 rounded-card border-2 border-attention bg-attention/10 px-3 py-2">
       <strong>{t.staff.dash.networkIncident(incident.count)}</strong>
       <div>{t.staff.dash.networkIncidentHelp}</div>
     </div>
   );
 }
 
-/** 학생 카드 목록(정렬·검색)과 선택한 학생의 조치 막대 */
-export function DashboardCards({ dash }: { dash: Dashboard }) {
+/**
+ * 요약 줄 + 학생 카드 격자 + 우측 Sheet(선택한 학생의 상세와 조치).
+ * `status`는 시험 상태(OPEN이면 준비 완료 N/M, 그 외에는 상태별 개수), `rosterCount`는 스냅샷 전 총원 표시용이다.
+ */
+export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash: Dashboard; status?: string; rosterCount?: number }) {
   const toText = useStaffError();
   const { busy, run } = useBusy();
   const [error, setError] = useState<string | null>(null);
-  const [selectedNo, setSelectedNo] = useState<string | null>(null);
   const [openNo, setOpenNo] = useState<string | null>(null);
+  // [상세]를 다시 누르면 같은 학생이어도 기록을 다시 불러오게 하는 값(입력 중인 사유는 유지된다)
+  const [nonce, setNonce] = useState(0);
   const { cards, allCards, signals } = dash;
-  const found = selectedNo === null ? null : (allCards.find((c) => c.studentNo === selectedNo) ?? null);
-  // 제출·종료 등으로 조치할 수 없는 상태가 되면 조치 막대를 닫는다
-  const selected = found && (found.state === 'ACTIVE' || found.state === 'PAUSED') ? found : null;
-  const disabled = busy !== null;
   const opened = openNo === null ? null : (allCards.find((c) => c.studentNo === openNo) ?? null);
+  // 제출·종료 등으로 조치할 수 없는 상태가 되면 조치 영역만 감춘다(상세는 계속 볼 수 있다)
+  const canAct = opened !== null && opened.attemptId !== null && (opened.state === 'ACTIVE' || opened.state === 'PAUSED');
+  const disabled = busy !== null;
+  const sheetOpen = opened !== null && opened.attemptId !== null;
 
   /** 성공하면 true. 실패는 오류 문구로 보이고 false(입력 유지용). */
   const act = async (attemptId: string, key: string, body: ProctorActionBody): Promise<boolean> => {
@@ -47,49 +53,91 @@ export function DashboardCards({ dash }: { dash: Dashboard }) {
     return ok;
   };
 
+  const openFor = (studentNo: string) => {
+    setNonce((n) => n + 1);
+    setOpenNo(studentNo);
+  };
+  // 닫으면 포커스를 그 학생 카드의 [상세] 버튼으로 돌려준다(Radix 비모달 패널은 트리거가 없어 직접 처리한다)
+  const returnTo = useRef<string | null>(null);
+  const close = () => {
+    returnTo.current = openNo;
+    setOpenNo(null);
+  };
+
+  const counts = summarize(allCards);
+
   return (
-    <section aria-label={t.staff.dash.title} style={{ marginTop: '1rem' }}>
-      <h3>{t.staff.dash.title}</h3>
-      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.5rem' }}>
-        <label>
-          {t.staff.dash.search} <input type="search" value={dash.query} onChange={(e) => dash.setQuery(e.target.value)} />
-        </label>
-        <label>
-          {t.staff.dash.sort}{' '}
-          <select value={dash.sortBy} onChange={(e) => dash.setSortBy(e.target.value as SortBy)}>
-            <option value="STUDENT_NO">{t.staff.dash.sortStudentNo}</option>
-            <option value="NEEDS_ATTENTION">{t.staff.dash.sortAttention}</option>
-          </select>
-        </label>
-      </div>
+    <section aria-label={t.staff.dash.title} className="mt-4 flex flex-col gap-3">
+      <h3 className="m-0">{t.staff.dash.title}</h3>
+      <SummaryBar
+        open={status === 'OPEN'}
+        ready={dash.ready ?? '-'}
+        total={dash.total ?? rosterCount ?? '-'}
+        counts={counts}
+        query={dash.query}
+        onQuery={dash.setQuery}
+        sortBy={dash.sortBy}
+        onSort={dash.setSortBy}
+      />
       {dash.joinFailed ? <p role="status">{t.staff.dash.joinFailed}</p> : null}
-      <ErrorAlert message={error} />
-      {selected && selected.attemptId !== null ? (
-        <ActionBar card={selected} busy={disabled} onAct={(body) => act(selected.attemptId!, `action-${body.type}`, body)} />
-      ) : (
-        <p style={{ color: '#555' }}>{t.staff.dash.noTarget}</p>
-      )}
-      {cards.length === 0 ? (
-        <p>{dash.query.trim() ? t.staff.dash.noMatch : t.staff.dash.empty}</p>
-      ) : (
-        <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(15rem, 1fr))', gap: '0.6rem', padding: 0 }}>
-          {cards.map((c) => (
-            <StudentCard
-              key={c.studentNo}
-              card={c}
-              detail={c.attemptId ? signals.get(c.attemptId) : undefined}
-              selected={selectedNo === c.studentNo}
-              busy={disabled}
-              onSelect={() => setSelectedNo((cur) => (cur === c.studentNo ? null : c.studentNo))}
-              onOpen={() => c.attemptId && setOpenNo(c.studentNo)}
-              onAck={() => c.attemptId && void act(c.attemptId, `ack-${c.studentNo}`, { type: 'ACK' })}
+      {!sheetOpen ? <ErrorAlert message={error} /> : null}
+      <div className={sheetOpen ? 'lg:pr-[29rem]' : undefined}>
+        {cards.length === 0 ? (
+          <p>{dash.query.trim() ? t.staff.dash.noMatch : t.staff.dash.empty}</p>
+        ) : (
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2 p-0">
+            {cards.map((c) => (
+              <StudentCard
+                key={c.studentNo}
+                card={c}
+                detail={c.attemptId ? signals.get(c.attemptId) : undefined}
+                selected={openNo === c.studentNo}
+                busy={disabled}
+                onSelect={() => (openNo === c.studentNo ? close() : c.attemptId && openFor(c.studentNo))}
+                onOpen={() => c.attemptId && openFor(c.studentNo)}
+                onAck={() => c.attemptId && void act(c.attemptId, `ack-${c.studentNo}`, { type: 'ACK' })}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+      {/* 비모달: 패널이 열려 있어도 다른 카드를 계속 보고 누를 수 있다. 바깥을 눌러도 닫히지 않고, [닫기]나 Esc로 닫는다. */}
+      <Sheet open={sheetOpen} modal={false} onOpenChange={(o) => !o && close()}>
+        {opened && opened.attemptId !== null ? (
+          <SheetContent
+            aria-describedby={undefined}
+            onInteractOutside={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              const no = returnTo.current;
+              returnTo.current = null;
+              if (no === null) return;
+              document.querySelector<HTMLElement>(`[data-testid="student-card"][data-student-no="${CSS.escape(no)}"] [data-role="open"]`)?.focus();
+            }}
+          >
+            <SheetTitle className="m-0 pr-8 text-lg">{t.staff.panel.title(opened.name, opened.studentNo)}</SheetTitle>
+            <SheetDescription className="sr-only">{t.staff.dash.actionsFor(opened.name, opened.studentNo)}</SheetDescription>
+            <div>
+              <CardStatusBadge card={opened} />
+            </div>
+            <ErrorAlert message={error} />
+            <StudentPanel
+              key={opened.attemptId}
+              refresh={nonce}
+              card={opened}
+              subscribeSignals={dash.subscribeSignals}
+              clock={dash.clock}
+              actions={
+                canAct ? (
+                  <ActionBar key={opened.studentNo} card={opened} busy={disabled} onAct={(body) => act(opened.attemptId!, `action-${body.type}`, body)} />
+                ) : (
+                  <p className="m-0 text-fg-muted">{t.staff.dash.noActionNow}</p>
+                )
+              }
             />
-          ))}
-        </ul>
-      )}
-      {opened && opened.attemptId !== null ? (
-        <StudentPanel key={opened.attemptId} card={opened} subscribeSignals={dash.subscribeSignals} clock={dash.clock}onClose={() => setOpenNo(null)} />
-      ) : null}
+          </SheetContent>
+        ) : null}
+      </Sheet>
     </section>
   );
 }
