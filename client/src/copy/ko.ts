@@ -396,10 +396,13 @@ export const t = {
   },
   student: {
     loading: '불러오는 중…',
+    // 입장 흐름의 단계 표시(순서: 입장 → 본인 확인 → 동의 → 환경 점검 → 대기)
+    steps: ['입장', '본인 확인', '동의', '환경 점검', '대기'],
     entry: {
       title: '시험 입장',
       studentNo: '학번',
       passcode: '시험 비밀번호',
+      passcodeHelp: '비밀번호는 시험 시작 전에 감독관이 알려 줍니다.',
       submit: '입장',
       submitting: '확인 중…',
       examTitle: (title: string) => `시험: ${title}`,
@@ -414,6 +417,7 @@ export const t = {
     pending: {
       title: '승인 대기',
       body: '감독관 승인을 기다리고 있습니다. 이 화면을 닫지 마세요.',
+      next: '승인되면 이 화면이 자동으로 바뀝니다.',
       duplicateBody: '이미 이 학번으로 접속한 기록이 있어 감독관 승인이 필요합니다. 승인되면 이어서 응시할 수 있습니다.',
     },
     consent: {
@@ -428,6 +432,9 @@ export const t = {
       // 금지어 검사(AI 사용 등)에 걸리지 않도록 SPEC 문구를 같은 뜻으로 풀어 썼다.
       noJudgement: '이 서비스는 답안 작성에 AI를 썼는지 판정하지 않으며, 기록은 감독관의 확인 자료로만 쓰입니다.',
       pasteRecord: '답안 입력란에 붙여넣기를 하면 그 사실이 기록되며, 시험에 따라 붙여넣기가 차단될 수 있습니다.',
+      noJudgementTitle: '판정하지 않습니다',
+      pasteTitle: '붙여넣기 안내',
+      ruleTitle: '위반 규칙',
       violationRule: '위반(3초 이상 화면 이탈, 전체화면 해제, 붙여넣기 시도)이 5회가 되면 화면이 잠기며 감독관만 해제할 수 있습니다.',
       agree: '동의하고 계속',
       decline: '동의하지 않음',
@@ -442,6 +449,10 @@ export const t = {
       unsupported: '이 시험은 Chrome 또는 Edge에서만 응시할 수 있습니다.',
       fullscreenLabel: '전체화면',
       fullscreenButton: '전체화면으로 전환',
+      fullscreenWhy: '전체화면으로 응시해야 시험 중 화면 이탈을 사실대로 기록할 수 있습니다.',
+      monitorLabel: '모니터',
+      monitorOk: '여러 대의 모니터가 감지되지 않았습니다.',
+      monitorMulti: '여러 대의 모니터가 감지되었습니다.',
       fullscreenOn: '전체화면입니다.',
       fullscreenOff: '전체화면으로 전환해야 다음으로 갈 수 있습니다.',
       fullscreenFailed: '전체화면으로 전환하지 못했습니다. 다시 시도해 주세요.',
@@ -452,8 +463,9 @@ export const t = {
     waiting: {
       title: '대기실',
       // 의미(준비 완료 인원 / 명단 인원)는 이슈 #52에서 확정 중이라 문구는 이 한 곳에만 둔다.
-      body: (n: number | string, m: number | string) => `교수님이 시험을 시작하면 자동으로 시작됩니다 (현재 ${n}/${m}명 입장)`,
-      bodyNoCount: '교수님이 시험을 시작하면 자동으로 시작됩니다.',
+      count: (n: number | string, m: number | string) => `현재 ${n}/${m}명 입장`,
+      countNone: '입장 인원을 확인하는 중입니다.',
+      hint: '교수님이 시험을 시작하면 자동으로 시작됩니다.',
     },
     taking: {
       recording: '기록 중 · 이 시험은 화면 이탈과 붙여넣기 등을 기록합니다',
@@ -517,6 +529,7 @@ export const t = {
       skipped: '이 창을 닫아도 됩니다.',
     },
     notice: {
+      title: '안내',
       back: '처음으로 돌아가기',
       unsupportedBrowser: '이 시험은 Chrome 또는 Edge에서만 응시할 수 있습니다.',
       entryClosed: '입장이 마감되었습니다. 감독관에게 문의해 주세요.',

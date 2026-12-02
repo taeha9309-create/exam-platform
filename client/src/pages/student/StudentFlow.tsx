@@ -4,6 +4,7 @@ import { EV } from '@exam/shared';
 import type { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { ApiError } from '../../api';
 import { t } from '../../copy/ko';
 import { connectStudentSocket } from '../../socket';
@@ -17,7 +18,7 @@ import { EntryStep } from './EntryStep';
 import { ExamTaking, type ExamSocket } from './ExamTaking';
 import { Notice, type NoticeKind } from './Notice';
 import { PendingApproval } from './PendingApproval';
-import styles from './student.module.css';
+import { StudentShell } from './StudentShell';
 import { errorCodeOf, studentErrorText } from './studentUi';
 import { SubmittedSurvey } from './SubmittedSurvey';
 import { WaitingRoom } from './WaitingRoom';
@@ -332,20 +333,20 @@ function StudentSession({ examCode, token, onLeave }: { examCode: string; token:
 
   if (!snap) {
     return (
-      <main className={styles.page}>
+      <StudentShell>
         {loadError ? (
           <>
-            <p role="alert" className={styles.error}>
+            <p role="alert" className="m-0 text-body-sm font-semibold text-danger">
               {loadError}
             </p>
-            <button type="button" onClick={refreshVoid}>
+            <Button variant="secondary" size="lg" onClick={refreshVoid}>
               {t.student.taking.retry}
-            </button>
+            </Button>
           </>
         ) : (
-          <p>{t.student.loading}</p>
+          <p className="m-0 text-center text-body-md text-body">{t.student.loading}</p>
         )}
-      </main>
+      </StudentShell>
     );
   }
 
