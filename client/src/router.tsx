@@ -12,7 +12,7 @@ import { StudentFlow } from './pages/student/StudentFlow';
 // 임시 화면: 존재하지 않는 주소 안내에만 쓴다.
 function Placeholder({ title, body }: { title: string; body?: string }) {
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
+    <main className="p-8 font-sans">
       <h1>{title}</h1>
       {body ? <p>{body}</p> : null}
     </main>
