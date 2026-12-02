@@ -2,6 +2,24 @@
 // 금지어: "부정행위", "AI 사용", "적발", "커닝" — 시스템은 판정하지 않고 관찰 사실만 쓴다.
 export const t = {
   appName: '시험 무결성 플랫폼',
+  // 공용 UI 컴포넌트(components/ui)가 쓰는 문구. 외부 라이브러리의 영어 기본 문구(Close 등)를 대신한다.
+  ui: {
+    close: '닫기',
+    dismissNotification: '알림 닫기',
+    notifications: '알림',
+    stepsLabel: '진행 단계',
+    // 상태 배지 라벨. 잠김·일시정지·미입장·제출은 감독 대시보드의 기존 용어와 같다(관찰 톤, 판정 아님).
+    status: {
+      ok: '정상',
+      attention: '주의',
+      danger: '위험',
+      locked: '잠김',
+      paused: '일시정지',
+      absent: '미입장',
+      done: '제출',
+      info: '안내',
+    },
+  },
   server: {
     checking: '서버 상태 확인 중…',
     ok: '서버 연결됨',
