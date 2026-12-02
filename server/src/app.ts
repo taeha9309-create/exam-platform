@@ -2,7 +2,6 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import cookieParser from 'cookie-parser';
 import { AppError } from './errors';
 import { createAttemptsRouter } from './routes/attempts';
-import { createDiagRouter } from './routes/diag'; // TEMPORARY DIAGNOSTIC: 확인 후 제거
 import { createExamsRouter } from './routes/exams';
 import { createResultsRouter } from './routes/results';
 import { createStudentRouter } from './routes/student';
@@ -67,7 +66,6 @@ export function createApp(options: AppOptions = {}): Express {
     res.json({ ok: true });
   });
 
-  app.use('/api', createDiagRouter()); // TEMPORARY DIAGNOSTIC: 확인 후 제거
 
   app.use('/api/staff', createStaffRouter(options.staff));
 
