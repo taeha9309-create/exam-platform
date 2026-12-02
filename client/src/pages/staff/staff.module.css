@@ -1,26 +1,9 @@
 /* 로그인 화면(LoginPage)·운영 화면의 비밀번호 크게 보기·공용 전체화면 대화상자가 쓰는 클래스만 남겼다.
    목록·편집·결과·설문 화면은 Tailwind 유틸리티와 components/ui로 옮겼다. */
-.page {
-  font-family: system-ui, sans-serif;
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 32rem;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
 .overlayFull {
   position: fixed;
   inset: 0;
-  background: #fff;
+  background: var(--color-canvas);
   z-index: 20;
   display: flex;
   align-items: center;
