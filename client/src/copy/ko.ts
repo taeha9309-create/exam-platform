@@ -7,6 +7,31 @@ export const t = {
     name: '공정시험',
     tagline: '시험 중 일어난 일을 사실대로 보여 줍니다.',
   },
+  // 로그인·시작 화면의 소개 문구. 사실을 기록해 보여 주는 관찰 톤이며, 판정은 교수자가 한다.
+  landing: {
+    subtitle: '교수자가 확인하고 판단합니다. 시스템은 판정하지 않습니다.',
+    loginTitle: '교수자 로그인',
+    studentLink: '학생이신가요?',
+    studentLinkAction: '시험 코드로 입장하기',
+    codePlaceholder: '시험 코드 입력',
+    featuresLabel: '핵심 가치',
+    features: [
+      { title: '사실만 기록합니다', body: '화면을 벗어난 시각과 시간을 있는 그대로 남깁니다.' },
+      { title: '감독관이 확인하고 조치합니다', body: '기록을 보고 판단하는 사람은 감독관입니다.' },
+      { title: '기록은 90일 뒤 삭제됩니다', body: '보관 기간이 지나면 기록을 지웁니다.' },
+    ],
+    // 장식용 예시 카드(실제 데이터 아님, 화면 읽기 도구에는 숨긴다)
+    preview: {
+      studentName: '학생03 · 20269003',
+      studentState: '잠김',
+      studentViolation: '위반 5/5',
+      timelineTime: '14:03:12',
+      timelineEvent: '다른 탭/앱으로 이동 (5초)',
+      chipTotal: '전체 20',
+      chipAttention: '확인 필요 3',
+      chipSubmitted: '제출 1',
+    },
+  },
   // 공용 UI 컴포넌트(components/ui)가 쓰는 문구. 외부 라이브러리의 영어 기본 문구(Close 등)를 대신한다.
   ui: {
     close: '닫기',

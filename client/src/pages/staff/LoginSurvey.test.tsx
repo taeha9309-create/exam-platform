@@ -55,6 +55,14 @@ describe('로그인(S-01)', () => {
     fireEvent.click(screen.getByRole('button', { name: t.staff.login.submit }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(t.errors.TOO_MANY_ATTEMPTS));
   });
+
+  it('h1은 하나이고 장식 카드는 숨겨지며 학생 입장 링크가 /로 간다', () => {
+    const { container } = renderLogin();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId('preview-cards').getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('link', { name: t.landing.studentLinkAction }).getAttribute('href')).toBe('/');
+    for (const w of ['부정행위', 'AI 사용', '적발', '커닝']) expect(container.textContent).not.toContain(w);
+  });
 });
 
 describe('설문 요약(S-07)', () => {
