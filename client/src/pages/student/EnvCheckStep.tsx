@@ -39,8 +39,10 @@ export function EnvCheckStep({ token, onUpdate }: { token: string; onUpdate: (vi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const running = useRef(false);
-  // screen.isExtended는 Chrome·Edge의 최신 속성이다. 없으면 false로 본다.
-  const isExtended = (screen as unknown as { isExtended?: boolean }).isExtended === true;
+  // screen.isExtended는 Chrome·Edge의 최신 속성이다. 값이 없으면(미지원) 서버에는 false로 보내되 화면에는 '확인하지 못함'이라고 쓴다.
+  const rawExtended = (screen as unknown as { isExtended?: boolean }).isExtended;
+  const monitorKnown = typeof rawExtended === 'boolean';
+  const isExtended = rawExtended === true;
 
   useEffect(() => {
     const onChange = () => setFullscreen(!!document.fullscreenElement);
@@ -99,8 +101,8 @@ export function EnvCheckStep({ token, onUpdate }: { token: string; onUpdate: (vi
           </p>
         ) : null}
       </CheckRow>
-      <CheckRow id="env-monitor" icon={Monitor} label={e.monitorLabel} status={isExtended ? 'attention' : 'ok'}>
-        <p className="m-0 text-body-sm text-body">{isExtended ? e.monitorMulti : e.monitorOk}</p>
+      <CheckRow id="env-monitor" icon={Monitor} label={e.monitorLabel} status={!monitorKnown ? 'info' : isExtended ? 'attention' : 'ok'}>
+        <p className="m-0 text-body-sm text-body">{!monitorKnown ? e.monitorUnknown : isExtended ? e.monitorMulti : e.monitorOk}</p>
       </CheckRow>
       {isExtended ? (
         <p role="alert" className="m-0 flex items-start gap-2 text-body-sm text-attention">

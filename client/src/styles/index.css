@@ -9,6 +9,7 @@
 @import "./tokens.css";
 /* 기본 글꼴: Inter + 시스템 한글 글꼴. 옛 화면도 같은 글꼴 스택을 쓴다. */
 body {
+  margin: 0;
   font-family: var(--font-sans);
 }
 /* 테스트 파일 속 문자열(p-2 등)이 유틸리티로 생성되지 않게 한다. */
