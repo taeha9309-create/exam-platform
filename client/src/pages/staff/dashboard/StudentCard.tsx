@@ -106,7 +106,7 @@ export function StudentCard({
   // 배지 글자와 같은 상태 이름(잠김·일시정지·미입장·제출)은 한 번만 보인다
   const showStateText = status === null ? false : t.ui.status[status] !== label;
   const pct = Math.min(100, Math.round((card.violationCount / VIOLATION_LIMIT) * 100));
-  const barTone = card.violationCount >= VIOLATION_LIMIT ? 'bg-danger' : card.violationCount > 0 ? 'bg-attention' : 'bg-muted-soft';
+  const barTone = card.violationCount > 0 ? 'bg-ink' : 'bg-muted-soft';
 
   return (
     <li

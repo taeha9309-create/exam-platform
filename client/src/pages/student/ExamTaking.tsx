@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/cn';
-import styles from './student.module.css';
 import { ExamHeaderBar } from './ExamHeaderBar';
 import { FullscreenGate } from './FullscreenGate';
 import { LockedCard } from './LockedCard';
@@ -66,8 +65,8 @@ export function ExamTaking(props: ExamTakingProps & { locks?: LockManagerLike | 
   if (guard === 'checking') return <p>{t.student.loading}</p>;
   if (guard === 'blocked') {
     return (
-      <main className={styles.page}>
-        <p role="alert" className={styles.warn}>
+      <main className="mx-auto box-border max-w-3xl bg-canvas p-6 font-sans">
+        <p role="alert" className="m-0 rounded-md border border-hairline bg-canvas px-3 py-2 text-body-sm text-danger">
           {t.student.taking.otherTab}
         </p>
       </main>

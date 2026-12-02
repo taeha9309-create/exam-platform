@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { t } from '../../../copy/ko';
 import { postAction, type ProctorActionBody } from '../staffApi';
@@ -37,6 +37,20 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
   const canAct = opened !== null && opened.attemptId !== null && (opened.state === 'ACTIVE' || opened.state === 'PAUSED');
   const disabled = busy !== null;
   const sheetOpen = opened !== null && opened.attemptId !== null;
+  // 패널은 화면 오른쪽에 고정된다. 헤더 버튼과 요약 막대(검색·정렬)를 가리지 않도록 카드 격자가 시작하는 높이 아래에서 시작한다.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [panelTop, setPanelTop] = useState(0);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const measure = () => setPanelTop(Math.max(0, Math.round(gridRef.current?.getBoundingClientRect().top ?? 0)));
+    measure();
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [sheetOpen]);
 
   /** 성공하면 true. 실패는 오류 문구로 보이고 false(입력 유지용). */
   const act = async (attemptId: string, key: string, body: ProctorActionBody): Promise<boolean> => {
@@ -81,7 +95,7 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
       />
       {dash.joinFailed ? <p role="status">{t.staff.dash.joinFailed}</p> : null}
       {!sheetOpen ? <ErrorAlert message={error} /> : null}
-      <div className={sheetOpen ? 'lg:pr-[29rem]' : undefined}>
+      <div ref={gridRef} className={sheetOpen ? 'lg:pr-[29rem]' : undefined}>
         {cards.length === 0 ? (
           <p>{dash.query.trim() ? t.staff.dash.noMatch : t.staff.dash.empty}</p>
         ) : (
@@ -106,6 +120,7 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
         {opened && opened.attemptId !== null ? (
           <SheetContent
             aria-describedby={undefined}
+            style={{ top: panelTop, bottom: 0, height: 'auto' }}
             onInteractOutside={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
