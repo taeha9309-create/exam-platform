@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { t } from './copy/ko';
+import { HomePage } from './pages/HomePage';
 import { ExamEditPage } from './pages/staff/ExamEditPage';
 import { ExamListPage } from './pages/staff/ExamListPage';
 import { ExamRunPage } from './pages/staff/ExamRunPage';
@@ -19,6 +20,7 @@ function Placeholder({ title, body }: { title: string; body?: string }) {
 }
 
 export const routes: RouteObject[] = [
+  { path: '/', element: <HomePage /> },
   { path: '/staff/login', element: <LoginPage /> },
   { path: '/staff/exams', element: <ExamListPage /> },
   { path: '/staff/exams/:id/edit', element: <ExamEditPage /> },
