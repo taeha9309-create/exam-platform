@@ -7,10 +7,17 @@ import { type LockManagerLike, useSingleTabGuard } from '../../student/useSingle
 import { useSignalCollector } from '../../student/useSignalCollector';
 import { type AnswerValue, codePointLength, MAX_TEXT_LENGTH, useAutosave } from '../../student/useAutosave';
 import { getStudentExam, postSubmit, type StudentExam } from '../../student/studentApi';
-import { Dialog } from '../staff/staffUi';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/cn';
 import styles from './student.module.css';
+import { ExamHeaderBar } from './ExamHeaderBar';
 import { FullscreenGate } from './FullscreenGate';
+import { LockedCard } from './LockedCard';
+import { QuestionNavigator } from './QuestionNavigator';
 import { errorCodeOf, studentErrorText } from './studentUi';
+import { ViolationAlert } from './ViolationAlert';
 import { WarningDialog } from './WarningDialog';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -82,7 +89,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
   const loading = useRef(false);
   const staleRef = useRef<() => void>(() => {});
   const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement);
-  const [counted, setCounted] = useState<{ count: number; label: string } | null>(null);
+  const [counted, setCounted] = useState<{ count: number; label: string; serial: number } | null>(null);
   const [autoLocked, setAutoLocked] = useState(() => state === 'PAUSED' && violationCount > 0 && violationCount % VIOLATION_LIMIT === 0);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [pasteNotice, setPasteNotice] = useState(false);
@@ -102,7 +109,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
     const onViolation = (p: { count?: unknown; limit?: unknown; type?: unknown }) => {
       if (typeof p?.count !== 'number') return;
       const label = typeof p.type === 'string' ? (t.student.taking.violationLabels[p.type] ?? t.student.taking.violationLabelDefault) : t.student.taking.violationLabelDefault;
-      setCounted({ count: p.count, label });
+      setCounted((prev) => ({ count: p.count as number, label, serial: (prev?.serial ?? 0) + 1 }));
       const limit = typeof p.limit === 'number' && p.limit > 0 ? p.limit : VIOLATION_LIMIT;
       if (p.count > 0 && p.count % limit === 0) setAutoLocked(true);
     };
@@ -254,109 +261,104 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
   const shownCount = Math.max(violationCount, counted?.count ?? 0);
   const showGate = state === 'ACTIVE' && !fullscreen;
   const value = q ? values[q.id] : undefined;
+  const remainingText = remaining === null ? '--:--' : formatRemaining(remaining);
   const savedText = autosave.pending ? t.student.taking.saving : autosave.savedAt ? t.student.taking.saved(formatClock(autosave.savedAt)) : null;
 
   return (
-    <div>
-      <div className={styles.recording}>
-        <span>{t.student.taking.recording}</span>
-        <span>{t.student.taking.violationCounter(shownCount, VIOLATION_LIMIT)}</span>
-      </div>
-      {counted ? (
-        <p role="status" className={styles.notice}>
-          {t.student.taking.violationNotice(counted.count, VIOLATION_LIMIT, counted.label)}
-        </p>
-      ) : null}
+    <div className="font-sans text-fg">
+      <ExamHeaderBar remainingText={remainingText} savedText={savedText} violationCount={shownCount} limit={VIOLATION_LIMIT} />
+      {counted ? <ViolationAlert message={t.student.taking.violationNotice(counted.count, VIOLATION_LIMIT, counted.label)} serial={counted.serial} /> : null}
       {pasteNotice ? (
-        <p role="status" className={styles.notice}>
+        <p role="status" className="mx-auto my-2 box-border max-w-5xl rounded-card border border-attention/40 bg-attention/10 px-3 py-2 text-sm text-attention">
           {t.student.taking.pasteBlocked}
         </p>
       ) : null}
-      <main className={styles.page}>
-        <div className={styles.row}>
-          <span>{t.student.taking.remaining}</span>
-          <span role="timer" aria-label={t.student.taking.remaining} className={styles.timer}>
-            {remaining === null ? '--:--' : formatRemaining(remaining)}
-          </span>
-          {savedText ? <span className={styles.hint}>{savedText}</span> : null}
-        </div>
+      <main className="mx-auto max-w-5xl px-4 py-6">
         {!connected ? (
-          <p role="status" className={styles.warn}>
+          <p role="status" className="m-0 mb-4 rounded-card border border-attention/40 bg-attention/10 px-3 py-2 text-sm text-attention">
             {t.student.taking.socketDown}
           </p>
         ) : null}
 
         {state === 'PAUSED' ? (
-          <div role="alert" className={styles.lock}>
-            {(typeof locked === 'boolean' ? locked : autoLocked) ? t.student.taking.autoLocked(VIOLATION_LIMIT) : t.student.taking.paused}
-          </div>
+          <LockedCard
+            reason={(typeof locked === 'boolean' ? locked : autoLocked) ? t.student.taking.autoLocked(VIOLATION_LIMIT) : t.student.taking.paused}
+            autoLocked={typeof locked === 'boolean' ? locked : autoLocked}
+            remainingText={remainingText}
+          />
         ) : showGate ? (
           <FullscreenGate />
         ) : loadError ? (
-          <div>
-            <p role="alert" className={styles.error}>
+          <div className="flex flex-col items-start gap-2">
+            <p role="alert" className="m-0 text-base text-danger">
               {t.student.taking.loadFailed} {loadError}
             </p>
-            <button type="button" onClick={() => void load(!exam)}>
+            <Button variant="secondary" onClick={() => void load(!exam)}>
               {t.student.taking.retry}
-            </button>
+            </Button>
           </div>
         ) : !exam ? (
           <p>{t.student.loading}</p>
         ) : (
-          <div className={styles.takingLayout}>
-            <nav aria-label={t.student.taking.questionList}>
-              <ol className={styles.qList}>
-                {questions.map((item, i) => (
-                  <li key={item.id}>
-                    <button type="button" className={`${styles.qButton} ${i === current ? styles.qButtonCurrent : ''}`} aria-current={i === current ? 'true' : undefined} onClick={() => setCurrent(i)}>
-                      {t.student.taking.questionLabel(i + 1)}{' '}
-                      <span className={isAnswered(values[item.id]) ? styles.qDone : styles.hint}>{isAnswered(values[item.id]) ? t.student.taking.answered : t.student.taking.unanswered}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p>
-                <button type="button" onClick={() => setConfirming(true)} disabled={submitting}>
-                  {t.student.taking.submit}
-                </button>
-              </p>
-            </nav>
+          <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-8 max-md:grid-cols-1">
+            <div className="md:sticky md:top-28 md:self-start">
+              <QuestionNavigator
+                items={questions.map((item) => ({ id: item.id, answered: isAnswered(values[item.id]) }))}
+                current={current}
+                onSelect={setCurrent}
+                onSubmit={() => setConfirming(true)}
+                submitting={submitting}
+              />
+            </div>
             {q ? (
-              <section aria-labelledby={`q-${q.id}`}>
-                <h2 id={`q-${q.id}`}>
-                  {t.student.taking.questionLabel(current + 1)} <span className={styles.hint}>({t.student.taking.points(q.points)})</span>
+              <section aria-labelledby={`q-${q.id}`} className="mx-auto w-full max-w-[44rem]">
+                <h2 id={`q-${q.id}`} className="m-0 mb-3 text-xl font-semibold">
+                  {t.student.taking.questionLabel(current + 1)} <span className="text-sm font-normal text-fg-muted">({t.student.taking.points(q.points)})</span>
                 </h2>
-                <p className={styles.prompt}>{q.prompt}</p>
+                <p className="m-0 mb-5 whitespace-pre-wrap text-base leading-relaxed">{q.prompt}</p>
                 {q.type === 'MCQ' ? (
-                  <div role="radiogroup" aria-labelledby={`q-${q.id}`}>
+                  <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="flex flex-col gap-2">
                     {(q.choices ?? []).map((c) => (
-                      <label key={c.id} className={styles.choice}>
-                        <input type="radio" name={`choice-${q.id}`} checked={!!value && 'choiceId' in value && value.choiceId === c.id} onChange={() => onChange(q.id, { choiceId: c.id })} />
+                      <label
+                        key={c.id}
+                        className={cn(
+                          'box-border flex cursor-pointer items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-base hover:bg-surface-muted',
+                          'has-[:checked]:border-2 has-[:checked]:border-accent has-[:checked]:bg-accent/5 has-[:checked]:font-medium',
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name={`choice-${q.id}`}
+                          className="size-4 shrink-0 accent-accent"
+                          checked={!!value && 'choiceId' in value && value.choiceId === c.id}
+                          onChange={() => onChange(q.id, { choiceId: c.id })}
+                        />
                         {c.text}
                       </label>
                     ))}
                   </div>
                 ) : (
-                  <div className={styles.field}>
-                    <label htmlFor={`essay-${q.id}`}>{t.student.taking.essayLabel}</label>
-                    <textarea
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={`essay-${q.id}`} className="text-sm font-medium">
+                      {t.student.taking.essayLabel}
+                    </label>
+                    <Textarea
                       id={`essay-${q.id}`}
-                      className={styles.textarea}
+                      className="min-h-56 leading-relaxed"
                       value={value && 'text' in value ? value.text : ''}
                       onChange={(e) => onChange(q.id, { text: e.target.value })}
                       onCompositionStart={autosave.compositionStart}
                       onCompositionEnd={autosave.compositionEnd}
                     />
-                    <span className={styles.hint}>{t.student.taking.charCount(codePointLength(value && 'text' in value ? value.text : ''), MAX_TEXT_LENGTH)}</span>
+                    <span className="self-end text-sm text-fg-muted tabular-nums">{t.student.taking.charCount(codePointLength(value && 'text' in value ? value.text : ''), MAX_TEXT_LENGTH)}</span>
                   </div>
                 )}
                 {autosave.errors[q.id] === 'TOO_LONG' ? (
-                  <p role="alert" className={styles.error}>
+                  <p role="alert" className="mt-2 text-sm text-danger">
                     {t.student.taking.tooLong(MAX_TEXT_LENGTH)}
                   </p>
                 ) : autosave.errors[q.id] ? (
-                  <p role="alert" className={styles.error}>
+                  <p role="alert" className="mt-2 text-sm text-danger">
                     {t.student.taking.invalidAnswer}
                   </p>
                 ) : null}
@@ -365,7 +367,7 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
           </div>
         )}
         {submitError && !confirming ? (
-          <p role="alert" className={styles.error}>
+          <p role="alert" className="mt-4 text-sm text-danger">
             {submitError}
           </p>
         ) : null}
@@ -373,24 +375,25 @@ function ExamTakingActive({ examCode, token, socket, state, deadline, clock, vio
 
       {warnings.length > 0 ? <WarningDialog key={warnings.length} message={warnings[0]!} onConfirm={() => setWarnings((w) => w.slice(1))} /> : null}
 
-      {confirming ? (
-        <Dialog title={t.student.taking.confirmTitle} onClose={() => (submitting ? undefined : setConfirming(false))}>
-          <p>{t.student.taking.confirmBody(unanswered)}</p>
+      <Dialog open={confirming} onOpenChange={(open) => (!open && !submitting ? setConfirming(false) : undefined)}>
+        <DialogContent>
+          <DialogTitle>{t.student.taking.confirmTitle}</DialogTitle>
+          <DialogDescription className="text-base text-fg">{t.student.taking.confirmBody(unanswered)}</DialogDescription>
           {submitError ? (
-            <p role="alert" className={styles.error}>
+            <p role="alert" className="m-0 text-sm text-danger">
               {submitError}
             </p>
           ) : null}
-          <div className={styles.row}>
-            <button type="button" autoFocus onClick={() => setConfirming(false)} disabled={submitting}>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" autoFocus onClick={() => setConfirming(false)} disabled={submitting}>
               {t.student.taking.cancel}
-            </button>
-            <button type="button" className={styles.danger} onClick={() => void submit()} disabled={submitting}>
+            </Button>
+            <Button variant="destructive" onClick={() => void submit()} disabled={submitting}>
               {submitting ? t.student.taking.submitting : t.student.taking.confirmSubmit}
-            </button>
+            </Button>
           </div>
-        </Dialog>
-      ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
