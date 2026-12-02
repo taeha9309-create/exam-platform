@@ -75,7 +75,8 @@ describe('상시 경고색 없음, 위반 때만 강조', () => {
     expect(dangerElements()).toEqual([]);
     // 상단 바는 중립 톤이고 기록 안내는 항상 있다
     const header = screen.getByTestId('exam-header');
-    expect(header.className).toContain('bg-surface-muted');
+    expect(header.className).toContain('bg-canvas');
+    expect(header.className).not.toMatch(/attention|danger/);
     expect(within(header).getByText(t.student.taking.recording)).toBeTruthy();
     expect(within(header).getByText('위반 0/5')).toBeTruthy();
   });

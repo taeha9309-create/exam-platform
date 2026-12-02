@@ -128,7 +128,7 @@ describe('카드는 색 없이도 구분된다', () => {
     ];
     renderDash(scenarios.map((over, i) => summary(i + 1, over)));
     const signatures = screen.getAllByTestId('student-card').map((c) => {
-      const badge = c.querySelector('span[class*="rounded-button"][class*="border"]')!;
+      const badge = c.querySelector('[data-status]')!;
       const icon = [...(badge.querySelector('svg')?.classList ?? [])].find((x) => x.startsWith('lucide-') && x !== 'lucide');
       return `${badge.textContent}|${icon}`;
     });

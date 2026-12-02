@@ -16,13 +16,13 @@ export function FullscreenGate() {
     if (req && typeof req.catch === 'function') req.catch(() => setFailed(true));
   };
   return (
-    <Card className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 border-2 border-attention p-8 text-center" data-testid="fullscreen-gate">
+    <Card className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 text-center" data-testid="fullscreen-gate">
       <Maximize aria-hidden="true" size={32} className="text-attention" />
-      <h2 className="m-0 text-xl font-semibold">{t.student.taking.fullscreenGateTitle}</h2>
-      <p className="m-0 text-base">{t.student.taking.fullscreenGateBody}</p>
+      <h2 className="m-0 text-title-lg">{t.student.taking.fullscreenGateTitle}</h2>
+      <p className="m-0 text-body-md text-body">{t.student.taking.fullscreenGateBody}</p>
       <Button onClick={enter}>{t.student.taking.fullscreenGateButton}</Button>
       {failed ? (
-        <p role="alert" className="m-0 text-sm text-danger">
+        <p role="alert" className="m-0 text-body-sm text-danger">
           {t.student.taking.fullscreenGateFailed}
         </p>
       ) : null}

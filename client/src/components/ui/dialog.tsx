@@ -17,7 +17,7 @@ export const DialogOverlay = forwardRef<
   ElementRef<typeof DialogPrimitive.Overlay>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
 >(function DialogOverlay({ className, ...props }, ref) {
-  return <DialogPrimitive.Overlay ref={ref} className={cn('fixed inset-0 z-50 bg-black/40', className)} {...props} />;
+  return <DialogPrimitive.Overlay ref={ref} className={cn('fixed inset-0 z-50 bg-surface-dark/60', className)} {...props} />;
 });
 
 export interface DialogContentProps extends ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
@@ -35,7 +35,7 @@ export const DialogContent = forwardRef<ElementRef<typeof DialogPrimitive.Conten
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 box-border flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-card border border-border bg-surface p-6 text-fg shadow-lg',
+          'fixed left-1/2 top-1/2 z-50 box-border flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-xl border border-hairline bg-canvas p-8 text-ink shadow-soft',
           className,
         )}
         {...props}
@@ -43,7 +43,7 @@ export const DialogContent = forwardRef<ElementRef<typeof DialogPrimitive.Conten
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute right-3 top-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent p-0 text-fg-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
+          className="absolute right-4 top-4 inline-flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-body hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-primary"
         >
           <X aria-hidden="true" size={18} />
         </DialogPrimitive.Close>
@@ -54,7 +54,7 @@ export const DialogContent = forwardRef<ElementRef<typeof DialogPrimitive.Conten
 
 export const DialogTitle = forwardRef<ElementRef<typeof DialogPrimitive.Title>, ComponentPropsWithoutRef<typeof DialogPrimitive.Title>>(
   function DialogTitle({ className, ...props }, ref) {
-    return <DialogPrimitive.Title ref={ref} className={cn('m-0 pr-8 text-lg font-semibold leading-tight', className)} {...props} />;
+    return <DialogPrimitive.Title ref={ref} className={cn('m-0 pr-8 text-title-md', className)} {...props} />;
   },
 );
 
@@ -62,5 +62,5 @@ export const DialogDescription = forwardRef<
   ElementRef<typeof DialogPrimitive.Description>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(function DialogDescription({ className, ...props }, ref) {
-  return <DialogPrimitive.Description ref={ref} className={cn('m-0 text-sm text-fg-muted', className)} {...props} />;
+  return <DialogPrimitive.Description ref={ref} className={cn('m-0 text-body-sm text-body', className)} {...props} />;
 });

@@ -36,13 +36,13 @@ export const Toast = forwardRef<ElementRef<typeof ToastPrimitive.Root>, Componen
   return (
     <ToastPrimitive.Root
       ref={ref}
-      className={cn('relative box-border flex flex-col gap-1 rounded-card border border-border bg-surface p-4 pr-10 text-fg shadow-lg', className)}
+      className={cn('relative box-border flex flex-col gap-1 rounded-lg border border-hairline bg-canvas p-4 pr-10 text-ink shadow-soft', className)}
       {...props}
     >
       {children}
       <ToastPrimitive.Close
         aria-label={t.ui.dismissNotification}
-        className="absolute right-2 top-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent p-0 text-fg-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
+        className="absolute right-2 top-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-body hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-primary"
       >
         <X aria-hidden="true" size={16} />
       </ToastPrimitive.Close>
@@ -52,7 +52,7 @@ export const Toast = forwardRef<ElementRef<typeof ToastPrimitive.Root>, Componen
 
 export const ToastTitle = forwardRef<ElementRef<typeof ToastPrimitive.Title>, ComponentPropsWithoutRef<typeof ToastPrimitive.Title>>(
   function ToastTitle({ className, ...props }, ref) {
-    return <ToastPrimitive.Title ref={ref} className={cn('text-sm font-semibold', className)} {...props} />;
+    return <ToastPrimitive.Title ref={ref} className={cn('text-title-sm', className)} {...props} />;
   },
 );
 
@@ -60,5 +60,5 @@ export const ToastDescription = forwardRef<
   ElementRef<typeof ToastPrimitive.Description>,
   ComponentPropsWithoutRef<typeof ToastPrimitive.Description>
 >(function ToastDescription({ className, ...props }, ref) {
-  return <ToastPrimitive.Description ref={ref} className={cn('text-sm text-fg-muted', className)} {...props} />;
+  return <ToastPrimitive.Description ref={ref} className={cn('text-body-sm text-body', className)} {...props} />;
 });

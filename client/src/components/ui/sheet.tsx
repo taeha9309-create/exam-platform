@@ -26,7 +26,7 @@ export const SheetContent = forwardRef<ElementRef<typeof DialogPrimitive.Content
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed right-0 top-0 z-50 box-border flex h-full w-[28rem] max-w-full flex-col gap-3 overflow-y-auto border-0 border-l border-border bg-surface p-6 text-fg shadow-lg',
+          'fixed right-0 top-0 z-50 box-border flex h-full w-[28rem] max-w-full flex-col gap-3 overflow-y-auto rounded-l-xl border-0 border-l border-hairline bg-canvas p-6 text-ink shadow-soft',
           className,
         )}
         {...props}
@@ -34,7 +34,7 @@ export const SheetContent = forwardRef<ElementRef<typeof DialogPrimitive.Content
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute right-3 top-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-button border-0 bg-transparent p-0 text-fg-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
+          className="absolute right-4 top-4 inline-flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-body hover:bg-surface-strong focus-visible:outline-2 focus-visible:outline-primary"
         >
           <X aria-hidden="true" size={18} />
         </DialogPrimitive.Close>

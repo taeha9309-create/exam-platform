@@ -11,10 +11,10 @@ export interface StepperProps {
   className?: string;
 }
 
-// 단계 번호와 글자를 함께 보여 색 없이도 위치를 알 수 있다. 현재 단계는 aria-current="step" + 굵은 글씨 + 밑줄.
+// 단계 번호와 글자를 함께 보여 색 없이도 위치를 알 수 있다. 현재 단계는 aria-current="step" + 굵은 글씨 + 밑줄 + 파랑 번호 칩.
 export function Stepper({ steps, current, label = t.ui.stepsLabel, className }: StepperProps) {
   return (
-    <ol aria-label={label} className={cn('m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm', className)}>
+    <ol aria-label={label} className={cn('m-0 flex list-none flex-wrap items-center gap-4 p-0 text-body-sm', className)}>
       {steps.map((step, i) => {
         const isCurrent = i === current;
         const isDone = i < current;
@@ -24,15 +24,15 @@ export function Stepper({ steps, current, label = t.ui.stepsLabel, className }: 
             aria-current={isCurrent ? 'step' : undefined}
             className={cn(
               'flex items-center gap-2 border-0 border-b-2 border-transparent pb-1',
-              isCurrent && 'border-accent font-semibold text-fg',
-              isDone && 'text-fg',
-              !isCurrent && !isDone && 'text-fg-muted',
+              isCurrent && 'border-primary font-semibold text-ink',
+              isDone && 'text-ink',
+              !isCurrent && !isDone && 'text-body',
             )}
           >
             <span
               className={cn(
-                'inline-flex size-6 items-center justify-center rounded-full border border-border text-xs',
-                isCurrent && 'border-accent bg-accent text-white',
+                'inline-flex size-6 items-center justify-center rounded-full border border-hairline bg-surface-strong text-caption-strong tabular-nums',
+                isCurrent && 'border-primary bg-primary text-on-primary',
               )}
             >
               {i + 1}

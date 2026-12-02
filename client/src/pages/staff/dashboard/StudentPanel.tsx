@@ -2,6 +2,7 @@
 // 바깥 틀(제목·닫기·포커스 관리)은 DashboardCards의 우측 Sheet가 맡는다.
 import { VIOLATION_LIMIT, type AttemptSummary, type SignalDto } from '@exam/shared';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { t } from '../../../copy/ko';
 import { getTimeline, type TimelineResponse } from '../staffApi';
 import { ErrorAlert, useStaffError } from '../staffUi';
@@ -84,12 +85,12 @@ export function StudentPanel({
   return (
     <div className="flex flex-col gap-3">
       <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt className="text-fg-muted">{P.state}</dt>
+        <dt className="text-body">{P.state}</dt>
         <dd className="m-0">{stateLabel(card)}</dd>
-        <dt className="text-fg-muted">{P.violations}</dt>
+        <dt className="text-body">{P.violations}</dt>
         <dd className="m-0">{t.staff.dash.violations(card.violationCount, VIOLATION_LIMIT)}</dd>
-        <dt className="text-fg-muted">{P.remaining}</dt>
-        <dd className="m-0">
+        <dt className="text-body">{P.remaining}</dt>
+        <dd className="m-0 tabular-nums">
           {remainingText(card, now)}
           {card.extraSeconds > 0 ? ` (${P.extraTime(Math.round(card.extraSeconds / 60))})` : ''}
         </dd>
@@ -97,34 +98,34 @@ export function StudentPanel({
       {actions}
       <ErrorAlert message={error ? `${P.loadFailed} ${error}` : null} />
       {error ? (
-        <button type="button" onClick={() => setTries((n) => n + 1)}>
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => setTries((n) => n + 1)}>
           {P.retry}
-        </button>
+        </Button>
       ) : null}
       {!data && !error ? <p role="status">{P.loading}</p> : null}
       {data ? (
         <>
-          <h5 className="m-0 mt-2 text-xs font-semibold text-fg-muted">{P.timelineTitle}</h5>
-          {data.truncated ? <p className="m-0 text-fg-muted">{P.truncated}</p> : null}
+          <h5 className="m-0 mt-2 text-caption-strong text-body">{P.timelineTitle}</h5>
+          {data.truncated ? <p className="m-0 text-body-sm text-body">{P.truncated}</p> : null}
           {signals.length === 0 ? (
-            <p className="m-0 text-fg-muted">{P.noSignals}</p>
+            <p className="m-0 text-body-sm text-body">{P.noSignals}</p>
           ) : (
             <ol aria-label={P.timelineTitle} className="m-0 flex list-none flex-col gap-1 p-0">
               {signals.map((s) => (
                 <li key={s.id} data-testid="signal-item">
-                  <small>{fmt(s.receivedAt)}</small> {describeSignal(s)}
+                  <small className="tabular-nums text-body">{fmt(s.receivedAt)}</small> {describeSignal(s)}
                 </li>
               ))}
             </ol>
           )}
-          <h5 className="m-0 mt-2 text-xs font-semibold text-fg-muted">{P.actionsTitle}</h5>
+          <h5 className="m-0 mt-2 text-caption-strong text-body">{P.actionsTitle}</h5>
           {data.actions.length === 0 ? (
-            <p className="m-0 text-fg-muted">{P.noActions}</p>
+            <p className="m-0 text-body-sm text-body">{P.noActions}</p>
           ) : (
             <ul aria-label={P.actionsTitle} className="m-0 flex list-none flex-col gap-1 p-0">
               {data.actions.map((a) => (
                 <li key={a.id} data-testid="action-item">
-                  <small>{fmt(a.createdAt)}</small> {describeAction(a.type)} · {a.staffName ?? P.noStaff}
+                  <small className="tabular-nums text-body">{fmt(a.createdAt)}</small> {describeAction(a.type)} · {a.staffName ?? P.noStaff}
                   {a.reason ? ` · ${P.reasonLabel}: ${a.reason}` : ''}
                 </li>
               ))}
