@@ -35,6 +35,11 @@ import { makeExam } from './testUtil';
 
 const Q = { id: 'q', position: 0, type: 'ESSAY' as const, prompt: '서술', points: 5 };
 const emitServer = (ev: string, payload: unknown) => act(() => handlers.get(ev)!(payload));
+/** 알림 줄의 [보기]로 승인 요청 Sheet를 연다 */
+const openApprovals = () => {
+  fireEvent.click(screen.getByRole('button', { name: t.staff.run.approvalOpen }));
+  return screen.getByRole('dialog', { name: t.staff.run.approvals });
+};
 
 beforeEach(() => {
   handlers.clear();
@@ -142,9 +147,14 @@ describe('운영 화면', () => {
     vi.mocked(staffApi.resolveApproval).mockResolvedValue({ attempt: { id: 'att-1', state: 'WAITING' } });
     renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
     await screen.findByRole('button', { name: t.staff.run.end });
-    expect(screen.getByText(t.staff.run.noApprovals)).toBeTruthy();
+    // 요청이 없으면 알림 줄에 승인 요청이 보이지 않는다
+    expect(screen.queryByRole('button', { name: t.staff.run.approvalOpen })).toBeNull();
     emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
     emitServer('approval:pending', { attemptId: 'att-2', kind: 'DUPLICATE' });
+    expect(screen.getByText(t.staff.run.approvalAlert(2))).toBeTruthy();
+    // 목록은 [보기]로 여는 Sheet 안에 있다(열기 전에는 화면에 없다)
+    expect(screen.queryByText(t.staff.run.kindLate)).toBeNull();
+    openApprovals();
     const late = screen.getByText(t.staff.run.kindLate).closest('li')!;
     // 처음엔 사유가 비어 있고 사유 없이는 제출할 수 없다(#54)
     expect((within(late).getByLabelText(t.staff.run.reason) as HTMLInputElement).value).toBe('');
@@ -172,14 +182,16 @@ describe('운영 화면', () => {
     renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
     await screen.findByRole('button', { name: t.staff.run.end });
     emitServer('approval:pending', { attemptId: 'att-9', kind: 'LATE' });
+    openApprovals();
     expect(screen.getByText(t.staff.run.kindLate)).toBeTruthy();
     emitServer('approval:resolved', { attemptId: 'att-9', kind: 'LATE', approved: true });
     expect(screen.queryByText(t.staff.run.kindLate)).toBeNull();
+    expect(screen.getByText(t.staff.run.noApprovals)).toBeTruthy();
   });
 
   it('스냅샷의 승인 요청은 학번·이름으로 표시되고 입장 현황은 스냅샷 초기값을 쓴다(#54)', async () => {
-    renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
-    await screen.findByRole('button', { name: t.staff.run.end });
+    renderPage(makeExam({ status: 'OPEN', passcode: '482913', questions: [Q], rosterCount: 5 }));
+    await screen.findByRole('button', { name: t.staff.run.start });
     expect(screen.getByText(t.staff.run.waitingCount('-', 5))).toBeTruthy();
     emitServer('dashboard:snapshot', {
       exam: { id: makeExam().id, title: 't', status: 'RUNNING', endsAt: null, lockNewEntry: false, serverNow: 0, ready: 3, total: 5 },
@@ -188,6 +200,7 @@ describe('운영 화면', () => {
       networkIncident: null,
     });
     expect(screen.getByText(t.staff.run.waitingCount(3, 5))).toBeTruthy();
+    openApprovals();
     const li = screen.getByText(t.staff.run.kindLate).closest('li')!;
     expect(within(li).getByText('20240001 홍길동')).toBeTruthy();
     // 사유 입력란은 비어 있다(미리 채우지 않는다)
@@ -199,6 +212,7 @@ describe('운영 화면', () => {
     renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
     await screen.findByRole('button', { name: t.staff.run.end });
     emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
+    openApprovals();
     fireEvent.change(within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByLabelText(t.staff.run.reason), { target: { value: '현장 확인' } });
     fireEvent.click(within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByRole('button', { name: t.staff.run.approve }));
     await waitFor(() => expect(screen.queryByText(t.staff.run.kindLate)).toBeNull());
@@ -210,6 +224,7 @@ describe('운영 화면', () => {
     renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
     await screen.findByRole('button', { name: t.staff.run.end });
     emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
+    openApprovals();
     const approve = () => within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByRole('button', { name: t.staff.run.approve });
     fireEvent.change(within(screen.getByText(t.staff.run.kindLate).closest('li')!).getByLabelText(t.staff.run.reason), { target: { value: '현장 확인' } });
     fireEvent.click(approve());
@@ -232,6 +247,47 @@ describe('운영 화면', () => {
     await act(async () => reject(new ApiError(409, 'BUSY')));
     expect((await screen.findByRole('alert')).textContent).toBe(t.errors.BUSY);
     expect((btn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('승인 요청 Sheet: [보기]로 열고 닫으면 포커스가 [보기]로 돌아오며, 요청이 모두 처리돼도 알림 줄 개수가 갱신된다', async () => {
+    renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
+    await screen.findByRole('button', { name: t.staff.run.end });
+    emitServer('approval:pending', { attemptId: 'att-1', kind: 'LATE' });
+    expect(screen.getByText(t.staff.run.approvalAlert(1))).toBeTruthy();
+    const open = screen.getByRole('button', { name: t.staff.run.approvalOpen });
+    open.focus();
+    const dlg = openApprovals();
+    fireEvent.click(within(dlg).getByRole('button', { name: t.ui.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(open);
+    emitServer('approval:resolved', { attemptId: 'att-1', kind: 'LATE' });
+    expect(screen.queryByText(t.staff.run.approvalAlert(1))).toBeNull();
+  });
+
+  it('헤더: 제목·상태 배지·남은 시간과 진행 버튼이 한 영역에 있고 [시험 종료]만 위험(destructive) 스타일이다', async () => {
+    renderPage(makeExam({ status: 'RUNNING', passcode: '482913', questions: [Q], rosterCount: 3, endsAt: new Date(Date.now() + 600_000).toISOString() }));
+    const header = await screen.findByRole('region', { name: t.staff.run.status });
+    expect(within(header).getByRole('heading', { name: '중간 점검 시험' })).toBeTruthy();
+    expect(within(header).getByText(t.staff.status.RUNNING!)).toBeTruthy();
+    expect(within(header).getByText(t.staff.run.remaining)).toBeTruthy();
+    for (const name of [t.staff.run.showPasscode, t.staff.run.reissue, t.staff.run.end]) expect(within(header).getByRole('button', { name })).toBeTruthy();
+    expect(within(header).getByRole('checkbox', { name: t.staff.run.lockNewEntry })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: t.staff.run.end }).className).toContain('bg-danger');
+    expect(within(header).getByRole('button', { name: t.staff.run.reissue }).className).not.toContain('bg-danger');
+  });
+
+  it('입장 열기 단계의 요약 줄은 "준비 완료 N/M"이고, 시험 시작 뒤에는 상태별 개수로 바뀐다', async () => {
+    const { unmount } = renderPage(makeExam({ status: 'OPEN', passcode: '482913', questions: [Q], rosterCount: 5 }));
+    await screen.findByRole('button', { name: t.staff.run.start });
+    emitServer('waiting:count', { ready: 4, total: 5 });
+    const region = screen.getByRole('region', { name: t.staff.run.waiting });
+    expect(within(region).getByText(t.staff.run.readyLabel)).toBeTruthy();
+    expect(within(region).getByText(t.staff.run.waitingCount(4, 5))).toBeTruthy();
+    unmount();
+    renderPage(makeExam({ status: 'RUNNING', questions: [Q], rosterCount: 5, endsAt: new Date(Date.now() + 600_000).toISOString() }));
+    await screen.findByRole('button', { name: t.staff.run.end });
+    expect(screen.getByRole('list', { name: t.staff.dash.summaryLabel })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: t.staff.run.waiting })).toBeNull();
   });
 
   it('[신규 입장 차단] 토글은 lockNewEntry를 서버에 보낸다', async () => {

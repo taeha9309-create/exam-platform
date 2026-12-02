@@ -183,6 +183,21 @@ async function staffLogin(page, email) {
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await page.waitForURL(/\/staff\/exams$/);
 }
+// 승인 요청 Sheet(모달): 알림 줄의 [보기]로 열고, 해당 학번의 항목을 돌려준다.
+async function openApprovals(page, no) {
+  const dlg = page.getByRole('dialog', { name: '승인 요청' });
+  if (!(await dlg.isVisible())) {
+    await page.getByRole('status').filter({ hasText: /승인 요청/ }).getByRole('button', { name: '보기' }).click();
+    await dlg.waitFor({ timeout: 8000 });
+  }
+  const item = dlg.getByRole('listitem').filter({ hasText: no });
+  await item.waitFor({ timeout: 8000 });
+  return item;
+}
+async function closeApprovals(page) {
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', { name: '승인 요청' }).waitFor({ state: 'hidden', timeout: 5000 });
+}
 const card = (page, no) => page.locator(`[data-testid="student-card"][data-student-no="${no}"]`);
 async function selectCard(page, no, name) {
   const c = card(page, no);
@@ -575,7 +590,13 @@ try {
   // 카드 상태가 모두 모이도록 잠시 대기
   await sp.waitForTimeout(1500);
   await section('S-04', '대시보드(승인 요청·카드 상태)', async () => {
-    await sp.getByRole('region', { name: '승인 요청' }).getByText('지각 입장').waitFor({ timeout: 8000 });
+    // 앞 단계에서 열린 학생 상세 Sheet가 있으면 닫아 카드 격자 전체가 보이게 한다.
+    if (await sp.getByRole('dialog').first().isVisible()) {
+      await sp.keyboard.press('Escape');
+      await sp.waitForTimeout(500);
+    }
+    // 승인 요청은 알림 줄(role=status)의 "승인 요청 N건 [보기]"로 여는 Sheet에 있다. 알림 줄이 뜰 때까지 기다린다.
+    await sp.getByRole('status').filter({ hasText: /승인 요청 \d+건/ }).waitFor({ timeout: 8000 });
     await shot(sp, 'staff', 'S-04', 'RUNNING 감독 대시보드 (초록·INFO 점·WARN·ALERT·잠금·일시정지·미입장·제출 카드 + 승인 요청 2건)', '가상 신호 + 브라우저 학생, 뷰포트', { name: 'dashboard-running' });
     await shot(sp, 'staff', 'S-04', 'RUNNING 감독 대시보드 풀페이지 (카드 20장 전체)', '같은 화면 풀페이지', { name: 'dashboard-running-full', full: true });
     await sp.setViewportSize(TABLET_VP);
@@ -612,15 +633,19 @@ try {
 
   // 승인·거절: 학생17 거절 → 거절 안내, 학생04 중복 승인 → 기존 세션 종료 안내
   await section('P-09', '입장 거절 안내', async () => {
-    const item = sp.getByRole('region', { name: '승인 요청' }).getByRole('listitem').filter({ hasText: '20269017' });
-    await shot(sp, 'staff', 'S-04', '진행 화면 - 승인 요청 목록(지각·중복 사유 입력칸, [승인]/[거절])', '대시보드 위쪽 승인 요청 영역', { name: 'run-approvals' });
+    const item = await openApprovals(sp, '20269017');
+    await shot(sp, 'staff', 'S-04', '진행 화면 - 승인 요청 Sheet(지각·중복 사유 입력칸, [승인]/[거절])', '알림 줄 [보기]로 연 우측 Sheet', { name: 'run-approvals' });
+    await item.getByLabel('사유').fill('현장 확인 완료');
     await item.getByRole('button', { name: '거절' }).click();
+    await closeApprovals(sp);
     await s17.getByText('입장이 거절되었습니다').waitFor({ timeout: 8000 });
     await shot(s17, 'student', 'P-09', '안내 - 입장 거절', '교수자가 지각 요청을 [거절]', { name: 'notice-rejected' });
   });
   await section('P-09', '세션 종료 안내', async () => {
-    const item = sp.getByRole('region', { name: '승인 요청' }).getByRole('listitem').filter({ hasText: '20269004' });
-    await item.getByRole('button', { name: '승인' }).click();
+    const item = await openApprovals(sp, '20269004');
+    await item.getByRole('button', { name: '현장 확인 완료' }).click(); // 빠른 입력 칩
+    await item.getByRole('button', { name: '승인', exact: true }).click();
+    await closeApprovals(sp);
     await s4.getByText('다른 기기에서 접속하여 이 화면은 종료되었습니다').waitFor({ timeout: 8000 });
     await shot(s4, 'student', 'P-09', '안내 - 다른 기기 접속으로 세션 종료(기존 기기 화면)', '중복 접속 요청을 [승인]하면 기존 기기가 종료됨', { name: 'notice-revoked' });
   });

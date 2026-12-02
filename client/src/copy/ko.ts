@@ -169,6 +169,9 @@ export const t = {
       socketDown: '실시간 연결이 끊겼습니다. 입장 현황과 승인 요청이 갱신되지 않을 수 있습니다.',
       attemptLabel: (id: string) => `응시 ${id}`,
       busyHint: '요청이 겹쳤습니다. 잠시 후 다시 시도해 주세요.',
+      readyLabel: '준비 완료',
+      approvalAlert: (n: number) => `승인 요청 ${n}건`,
+      approvalOpen: '보기',
     },
     // 감독 대시보드(S-04). 상태·신호 문구는 관찰된 사실만 적는다(판정 표현 금지).
     dash: {
@@ -220,6 +223,15 @@ export const t = {
       terminateConfirmBody: '종료하면 지금까지의 답안으로 응시가 끝나며 되돌릴 수 없습니다.',
       resolvedGone: '이미 처리된 요청입니다. 목록에서 지웠습니다.',
       joinFailed: '대시보드 연결을 완료하지 못했습니다. 화면을 새로고침하거나 다시 로그인해 주세요.',
+      summaryLabel: '학생 현황 요약',
+      summaryAll: '전체',
+      summaryAttention: '확인 필요',
+      groupConfirm: '확인·경고',
+      groupControl: '제어',
+      groupDanger: '위험',
+      reasonRequiredMark: '필수',
+      terminateConfirmAction: '응시 종료 확정',
+      noActionNow: '이 상태에서는 조치할 수 없습니다.',
       approvalReasonHint: '사유를 직접 입력하거나 빠른 입력 버튼을 눌러야 승인·거절할 수 있습니다.',
       /** 신호 요약: 관찰된 사실만 적는다 */
       signalSummary: (type: string, durationMs: number | null, meta: Record<string, unknown> | null): string => {
@@ -433,6 +445,10 @@ export const t = {
       loadFailed: '문항을 불러오지 못했습니다.',
       retry: '다시 시도',
       paused: '감독관이 응시를 일시정지했습니다. 감독관의 안내를 기다려 주세요.',
+      lockedTitle: '응시가 잠시 멈췄습니다',
+      timeKeepsRunning: '시간은 계속 흐릅니다',
+      resumeNote: '감독관이 확인하면 이어서 응시할 수 있습니다.',
+      legendCurrent: '현재',
       autoLocked: (limit: number) => `위반이 ${limit}회 쌓여 화면이 잠겼습니다. 감독관의 안내를 기다려 주세요.`,
       fullscreenGateTitle: '전체화면으로 돌아가 주세요',
       fullscreenGateBody: '전체화면이 아니면 문항이 표시되지 않습니다. 전체화면으로 돌아가면 이어서 응시할 수 있습니다.',
