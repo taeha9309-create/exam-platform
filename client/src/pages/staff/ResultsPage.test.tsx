@@ -84,4 +84,26 @@ describe('결과(S-06)', () => {
     // 저장 후 결과를 다시 불러온다
     await waitFor(() => expect(staffApi.getResults).toHaveBeenCalledTimes(2));
   });
+
+  it('요약 카드에 응시 수·총점 평균·미채점 서술형 수가 보인다', async () => {
+    renderPage();
+    await screen.findByText('홍길동');
+    const summary = screen.getByRole('region', { name: t.staff.results.summaryLabel });
+    expect(within(summary).getByText(t.staff.results.unitPeople(1))).toBeTruthy();
+    expect(within(summary).getByText(t.staff.results.averageNone)).toBeTruthy();
+    expect(within(summary).getByText(t.staff.results.unitItems(1))).toBeTruthy();
+  });
+
+  it('점수를 저장하면 성공 메시지가 status로 보이고, 점수 입력 뒤 첫 버튼이 [점수 저장]이다(E2E 선택자 구조)', async () => {
+    renderPage();
+    await screen.findByText('홍길동');
+    const input = screen.getByLabelText(t.staff.results.score('2024001 홍길동', 2));
+    fireEvent.change(input, { target: { value: '7' } });
+    const save = screen.getByRole('button', { name: t.staff.results.saveGrade });
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const after = buttons.find((b) => input.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after).toBe(save);
+    fireEvent.click(save);
+    expect((await screen.findByRole('status')).textContent).toBe(t.staff.results.gradeSaved);
+  });
 });
