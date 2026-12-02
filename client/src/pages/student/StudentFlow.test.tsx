@@ -245,7 +245,8 @@ describe('상태에 따른 화면 전환', () => {
     renderFlow();
     await screen.findByRole('heading', { name: t.student.waiting.title });
     serverEmit('waiting:count', { ready: 3, total: 20 });
-    expect(screen.getByText(t.student.waiting.body(3, 20))).toBeTruthy();
+    expect(screen.getByText(t.student.waiting.count(3, 20))).toBeTruthy();
+    expect(screen.getByText(t.student.waiting.hint)).toBeTruthy();
   });
 
   it('PENDING_APPROVAL은 승인 대기 화면', async () => {
