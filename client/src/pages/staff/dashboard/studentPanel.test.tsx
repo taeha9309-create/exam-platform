@@ -158,6 +158,23 @@ describe('학생 상세 패널', () => {
     expect(action).toContain('주의 바랍니다');
   });
 
+  it('열려 있는 패널에서 조치를 보내면 조치 기록을 다시 불러와 바로 보여준다', async () => {
+    const a = summary(1);
+    getTimeline.mockResolvedValueOnce(timeline(a, []));
+    vi.mocked(staffApi.postAction).mockResolvedValue({ attempt: { id: 'att-1', state: 'ACTIVE' } } as never);
+    renderDash([a]);
+    const dlg = await openPanel(a.name);
+    await within(dlg).findByText(t.staff.panel.noActions);
+    getTimeline.mockResolvedValueOnce(
+      timeline(a, [], { actions: [{ id: 'a1', type: 'WARN', reason: '옆 사람 화면을 보지 마세요', staffName: '김감독', payload: {}, createdAt: 3000 }] }),
+    );
+    fireEvent.change(within(dlg).getByLabelText(t.staff.dash.reasonLabel), { target: { value: '옆 사람 화면을 보지 마세요' } });
+    fireEvent.click(within(dlg).getByRole('button', { name: t.staff.dash.warn }));
+    await waitFor(() => expect(getTimeline).toHaveBeenCalledTimes(2));
+    expect(await within(dlg).findByTestId('action-item')).toBeTruthy();
+    expect(within(dlg).queryByText(t.staff.panel.noActions)).toBeNull();
+  });
+
   it('truncated면 생략 안내를 보인다', async () => {
     const a = summary(1);
     getTimeline.mockResolvedValue(timeline(a, [sig('s1', 'LEAVE', 1000)], { truncated: true }));

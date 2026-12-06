@@ -19,6 +19,7 @@ const FEATURE_ICONS = [
 export function HomePage() {
   const navigate = useNavigate();
   const [raw, setRaw] = useState('');
+  // 붙여넣을 때 따라오는 공백·줄바꿈이 8자 제한을 잡아먹어 코드 끝이 잘리지 않도록, 영문·숫자만 남기고 8자로 자른다.
   const code = raw.trim().toUpperCase();
 
   function onSubmit(e: FormEvent) {
@@ -52,8 +53,7 @@ export function HomePage() {
                 <input
                   id="home-exam-code"
                   value={raw}
-                  onChange={(e) => setRaw(e.target.value)}
-                  maxLength={8}
+                  onChange={(e) => setRaw(e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 8))}
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}

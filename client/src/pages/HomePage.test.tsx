@@ -56,9 +56,18 @@ describe('HomePage', () => {
     expect(screen.getByTestId('preview-cards').getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('입력칸은 8자로 제한되고 화면 문구에 금지어가 없다', () => {
+  it('공백·줄바꿈이 섞여 붙여넣어져도 코드 8자가 잘리지 않고 그대로 이동한다', () => {
+    setup();
+    fireEvent.change(input(), { target: { value: ' pz989fgm \n' } });
+    expect(input().value).toBe('pz989fgm');
+    fireEvent.click(enter());
+    expect(screen.getByTestId('target').textContent).toBe('PZ989FGM');
+  });
+
+  it('코드 칸은 영문·숫자만 받고 8자를 넘기지 않으며 화면 문구에 금지어가 없다', () => {
     const { container } = setup();
-    expect(input().maxLength).toBe(8);
+    fireEvent.change(input(), { target: { value: 'ab-12 cd34xyz' } });
+    expect(input().value).toBe('ab12cd34');
     for (const w of ['부정행위', 'AI 사용', '적발', '커닝']) expect(container.textContent).not.toContain(w);
   });
 });
