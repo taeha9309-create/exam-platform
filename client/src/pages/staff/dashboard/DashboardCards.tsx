@@ -64,6 +64,8 @@ export function DashboardCards({ dash, status = 'RUNNING', rosterCount }: { dash
         setError(toText(err)); // 409 BUSY·INVALID_STATE·EXTRA_TIME_LIMIT 포함
       }
     });
+    // 열려 있는 패널의 조치 기록은 신호처럼 실시간으로 오지 않으므로, 조치에 성공하면 다시 불러온다.
+    if (ok) setNonce((n) => n + 1);
     return ok;
   };
 
