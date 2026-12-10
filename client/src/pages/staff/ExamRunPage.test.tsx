@@ -105,6 +105,12 @@ describe('운영 화면', () => {
     await waitFor(() => expect(staffApi.endExam).toHaveBeenCalledWith(running.id));
   });
 
+  it('진행 중 시험은 시험 코드를 따로 보여 준다(#154)', async () => {
+    renderPage(makeExam({ status: 'OPEN', passcode: '482913', questions: [Q], rosterCount: 3 }));
+    const code = await screen.findByText('ABCD2345');
+    expect(code.closest('p')?.textContent).toContain(t.staff.run.examCodeLabel);
+  });
+
   it('비밀번호 크게 보기: 전체 화면 오버레이에 비밀번호를 보여 주고 닫을 수 있다', async () => {
     renderPage(makeExam({ status: 'OPEN', passcode: '482913', questions: [Q], rosterCount: 3 }));
     expect(screen.queryByText('482913')).toBeNull(); // 평소에는 화면에 드러나지 않는다

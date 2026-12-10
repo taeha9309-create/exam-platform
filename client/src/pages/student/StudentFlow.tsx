@@ -3,7 +3,7 @@
 import { EV } from '@exam/shared';
 import type { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '../../api';
 import { t } from '../../copy/ko';
@@ -34,6 +34,7 @@ type Phase =
 
 export function StudentFlow() {
   const params = useParams();
+  const navigate = useNavigate();
   // 시험 코드는 대소문자를 구분하지 않으므로 대문자로 통일해 저장소 키가 하나가 되게 한다.
   const examCode = (params.examCode ?? '').toUpperCase();
   const [phase, setPhase] = useState<Phase>(() => {
@@ -190,7 +191,7 @@ export function StudentFlow() {
     case 'pending':
       return <PendingApproval duplicate error={pollError} />;
     case 'notice':
-      return <Notice kind={phase.notice} onBack={() => toEntry()} />;
+      return <Notice kind={phase.notice} onBack={() => (phase.notice === 'notFound' ? navigate('/') : toEntry())} />;
     case 'session':
       return <StudentSession key={phase.token} examCode={examCode} token={phase.token} onLeave={(notice) => (notice ? toNotice(notice) : toEntry())} />;
   }

@@ -187,6 +187,11 @@ export function ExamRunPage() {
           {t.staff.run.entryUrl}: <code className="rounded-xs bg-surface-strong px-1.5 py-0.5 text-ink">{`${window.location.origin}/e/${exam.examCode}`}</code>
         </p>
       ) : null}
+      {inProgress ? (
+        <p className="m-0 mt-1 text-body-sm text-body">
+          {t.staff.run.examCodeLabel}: <code className="rounded-xs bg-surface-strong px-1.5 py-0.5 font-bold text-ink">{exam.examCode}</code>
+        </p>
+      ) : null}
 
       {/* 알림 줄: 네트워크 장애(위에 붙음)·오류·연결 끊김·승인 요청 */}
       <div className="mt-2 flex flex-col gap-2">
