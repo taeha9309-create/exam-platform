@@ -218,6 +218,35 @@ describe('중복 접속 승인 대기 폴링', () => {
   });
 });
 
+describe('안내 화면의 [처음으로 돌아가기]', () => {
+  it('notFound 안내에서는 시작 화면(/)으로 이동한다(#154)', async () => {
+    vi.mocked(api.getPublicExam).mockRejectedValue(new ApiError(404, 'NOT_FOUND', '없음'));
+    render(
+      <MemoryRouter initialEntries={[`/e/${CODE}`]}>
+        <Routes>
+          <Route path="/" element={<p>시작 화면</p>} />
+          <Route path="/e/:examCode" element={<StudentFlow />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(t.student.notice.notFound)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t.student.notice.back }));
+    expect(await screen.findByText('시작 화면')).toBeTruthy();
+  });
+
+  it('다른 안내(거부됨)는 기존대로 입장 화면으로 돌아간다', async () => {
+    vi.mocked(api.postEntry).mockResolvedValue({ name: '홍길동' });
+    vi.mocked(api.postConfirm).mockRejectedValue(new ApiError(403, 'ENTRY_CLOSED'));
+    renderFlow();
+    fireEvent.change(await screen.findByLabelText(t.student.entry.studentNo), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText(t.student.entry.passcode), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: t.student.entry.submit }));
+    fireEvent.click(await screen.findByRole('button', { name: t.student.confirm.yes }));
+    fireEvent.click(await screen.findByRole('button', { name: t.student.notice.back }));
+    expect(await screen.findByLabelText(t.student.entry.studentNo)).toBeTruthy();
+  });
+});
+
 describe('상태에 따른 화면 전환', () => {
   beforeEach(() => session.set(CODE, 'tok'));
 

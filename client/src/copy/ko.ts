@@ -196,6 +196,7 @@ export const t = {
       waitingCount: (ready: number | string, total: number | string) => `${ready}/${total}`,
       waitingHelp: '준비 완료 인원 / 명단 인원',
       entryUrl: '학생 입장 주소',
+      examCodeLabel: '시험 코드',
       approvals: '승인 요청',
       noApprovals: '승인을 기다리는 요청이 없습니다.',
       kindLate: '지각 입장',
